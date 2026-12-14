@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FACEID-STUDIO // INSIGHTFACE ARCFACE + ANTI-SPOOF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #F4F4F2;
+            --bg-panel: #FFFFFF;
+            --bg-subtle: #EAEAE6;
+            --border-line: #18181B;
+            --border-muted: #D4D4D0;
+            --text-main: #111111;
+            --accent-red: #D9381E;
+            --accent-green: #15803D;
+        }
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+        }
+        .font-mono, code, pre {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+        .panel-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-line);
+        }
+        .sub-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-muted);
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #D4D4D0;
+            height: 4px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 16px;
+            background: #111111;
+            cursor: pointer;
+        }
+        /* Collapsible Sidebar Desktop Rules */
+        #sidebar {
+            width: 16rem;
+            transition: width 200ms ease, transform 200ms ease;
+        }
+        #sidebar.collapsed {
+            width: 4.25rem;
+        }
+        #sidebar.collapsed .sb-text {
+            display: none;
+        }
+        #sidebar.collapsed .sb-item {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        #sidebar.collapsed .sb-brand-full {
+            display: none;
+        }
+        #sidebar.collapsed .sb-brand-mini {
+            display: flex;
+        }
+        #sidebar:not(.collapsed) .sb-brand-mini {
+            display: none;
+        }
+        #sidebar.collapsed #sb-toggle-icon {
+            transform: rotate(180deg);
+        }
+        @media (max-width: 1023px) {
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                z-index: 50;
+                width: 16rem !important;
+                transform: translateX(-100%);
+            }
+            #sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            #sidebar.collapsed .sb-text {
+                display: inline;
+            }
+            #sidebar.collapsed .sb-item {
+                justify-content: flex-start;
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+            #sidebar.collapsed .sb-brand-full {
+                display: flex;
+            }
+            #sidebar.collapsed .sb-brand-mini {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex bg-[#F4F4F2] overflow-x-hidden">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobile-backdrop" onclick="closeMobileSidebar()" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+
+    <!-- Left Collapsible Sidebar -->
+    <aside id="sidebar" class="bg-white border-r border-zinc-900 flex flex-col shrink-0 min-h-screen select-none">
+        <!-- Brand & Collapse Toggle -->
+        <div class="h-14 border-b border-zinc-900 px-3 flex items-center justify-between gap-2">
+            <div class="sb-brand-full flex items-center gap-2.5 min-w-0">
+                <div class="bg-zinc-900 text-white font-mono text-xs font-semibold px-2 py-1 tracking-wider shrink-0">
+                    FACEID
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold uppercase tracking-tight truncate">Studio // ArcFace</div>
+                    <div class="font-mono text-[10px] text-zinc-500 truncate">SCRFD + Anti-Spoof</div>
+                </div>
+            </div>
+
+            <div class="sb-brand-mini items-center justify-center w-full">
+                <button onclick="toggleSidebar()" title="Buka Sidebar" class="bg-zinc-900 text-white font-mono text-[11px] font-semibold px-2 py-1 hover:bg-emerald-700 transition">
+                    AI
+                </button>
+            </div>
+
+            <!-- Desktop Collapse Button -->
+            <button onclick="toggleSidebar()" title="Buka / Tutup Sidebar" class="sb-text hidden lg:flex items-center justify-center w-7 h-7 border border-zinc-300 hover:border-zinc-900 hover:bg-[#F4F4F2] transition shrink-0">
+                <svg id="sb-toggle-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="square" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </button>
+
+            <!-- Mobile Close Button -->
+            <button onclick="closeMobileSidebar()" title="Tutup Menu" class="lg:hidden flex items-center justify-center w-7 h-7 border border-zinc-300 hover:border-zinc-900">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="square" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="p-2.5 space-y-1.5 flex-1">
+            <div class="sb-text px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                Menu Utama
+            </div>
+
+            <!-- Menu 1: Camera Streaming -->
+            <button id="nav-streaming" onclick="switchMenu('streaming')" title="1. Camera Streaming"
+                class="sb-item w-full flex items-center gap-3 px-3 py-2.5 border text-left transition font-mono text-xs">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="square" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M4 6h9a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z"/>
+                </svg>
+                <span class="sb-text flex-1 font-semibold truncate">1. Camera Streaming</span>
+                <span id="nav-stream-dot" class="sb-text w-2 h-2 bg-zinc-400 shrink-0"></span>
+            </button>
+
+            <!-- Menu 2: Face Register -->
+            <button id="nav-register" onclick="switchMenu('register')" title="2. Face Register"
+                class="sb-item w-full flex items-center gap-3 px-3 py-2.5 border text-left transition font-mono text-xs">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="square" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    <path stroke-linecap="square" d="M19 8v6M22 11h-6"/>
+                </svg>
+                <span class="sb-text flex-1 font-semibold truncate">2. Face Register</span>
+                <span id="nav-enrolled-badge" class="sb-text text-[10px] px-1.5 py-0.5 border border-current">0</span>
+            </button>
+
+            <!-- Menu 3: Face Recognition -->
+            <button id="nav-recognition" onclick="switchMenu('recognition')" title="3. Face Recognition"
+                class="sb-item w-full flex items-center gap-3 px-3 py-2.5 border text-left transition font-mono text-xs">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="square" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+                    <circle cx="12" cy="11" r="3"/>
+                    <path stroke-linecap="square" d="M8.5 17c.8-1.4 2-2 3.5-2s2.7.6 3.5 2"/>
+                </svg>
+                <span class="sb-text flex-1 font-semibold truncate">3. Face Recognition</span>
+                <span id="nav-att-badge" class="sb-text text-[10px] px-1.5 py-0.5 border border-current">0</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Status Footer -->
+        <div class="border-t border-zinc-300 p-3 bg-[#F9F9F8] space-y-2">
+            <div class="sb-text space-y-1.5 font-mono text-[11px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-zinc-500">AI ENGINE</span>
+                    <span id="sb-engine-state" class="font-semibold text-zinc-600">CHECKING</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-zinc-500">STREAM</span>
+                    <span id="sb-stream-state" class="font-semibold text-zinc-600">IDLE</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-zinc-500">FPS / AI</span>
+                    <span id="sb-perf" class="font-semibold text-zinc-800">0 FPS</span>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" title="Buka Sidebar" class="sb-brand-mini w-full py-1.5 border border-zinc-300 hover:border-zinc-900 items-center justify-center bg-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="square" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Right Shell -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Compact Top Header -->
+        <header class="h-14 bg-white border-b border-zinc-900 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="openMobileSidebar()" class="lg:hidden flex items-center justify-center w-8 h-8 border border-zinc-900 bg-[#F4F4F2]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="square" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <div class="min-w-0">
+                    <h1 id="page-title" class="text-sm font-bold uppercase tracking-tight truncate">1. Camera Streaming</h1>
+                    <p id="page-subtitle" class="font-mono text-[11px] text-zinc-500 truncate">Konfigurasi Webcam, MJPEG, RTSP, atau File Video Uji</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <span id="live-clock" class="hidden sm:inline font-mono text-xs text-zinc-600 border border-zinc-300 px-2.5 py-1 bg-[#F9F9F8]">00:00:00</span>
+
+                <div id="global-status-box" class="flex items-center gap-2 border border-zinc-900 px-2.5 py-1 bg-[#F4F4F2]">
+                    <span id="stream-dot" class="w-2 h-2 bg-zinc-400 inline-block"></span>
+                    <span id="stream-badge" class="font-mono text-xs font-semibold">IDLE</span>
+                </div>
+
+                <button id="btn-global-stop" onclick="stopSource()" class="hidden font-mono text-xs font-semibold uppercase px-2.5 py-1 border border-zinc-900 bg-white hover:bg-red-700 hover:text-white transition">
+                    Stop
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Workspace Area -->
+        <main class="flex-1 p-4 sm:p-6 max-w-[1480px] w-full mx-auto">
+
+            <!-- ========================================================= -->
+            <!-- MENU 1: CAMERA STREAMING                                  -->
+            <!-- ========================================================= -->
+            <section id="view-streaming" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                <!-- Left: Stream Monitor -->
+                <div class="xl:col-span-8 space-y-4">
+                    <div class="panel-box">
+                        <div class="border-b border-zinc-900 px-3.5 py-2 bg-[#F9F9F8] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                            <div class="flex items-center gap-2.5">
+                                <span class="font-semibold">STREAM MONITOR</span>
+                                <span class="text-zinc-400">|</span>
+                                <span id="stream-fps-lbl" class="text-zinc-700">0 FPS</span>
+                                <span class="text-zinc-400">|</span>
+                                <span id="stream-res-lbl" class="text-zinc-700">0×0</span>
+                            </div>
+                            <span id="stream-mode-pill" class="text-[11px] px-2 py-0.5 border border-zinc-400 bg-white text-zinc-700">RAW MONITOR</span>
+                        </div>
+
+                        <div id="stage-slot-streaming"></div>
+
+                        <div class="border-t border-zinc-900 px-3.5 py-2 bg-white flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                            <span id="stream-source-footer" class="text-zinc-600 truncate max-w-xl">Belum ada sumber video aktif</span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="switchMenu('register')" class="underline text-zinc-700 hover:text-zinc-900">Ke Face Register →</button>
+                                <span class="text-zinc-300">|</span>
+                                <button onclick="switchMenu('recognition')" class="underline text-zinc-700 hover:text-zinc-900">Ke Face Recognition →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="stream-feedback" class="hidden font-mono text-xs px-4 py-3 border"></div>
+                </div>
+
+                <!-- Right: Ingest Config & Camera Presets -->
+                <div class="xl:col-span-4 space-y-5">
+                    <div class="panel-box p-4 space-y-3.5">
+                        <div class="flex items-center justify-between border-b border-zinc-300 pb-2">
+                            <span class="font-mono text-xs font-bold uppercase tracking-wider">Konfigurasi Sumber Video</span>
+                            <span class="font-mono text-[11px] text-zinc-500">INGEST</span>
+                        </div>
+
+                        <div>
+                            <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">Tipe Input Video</label>
+                            <select id="source-mode" onchange="onSourceModeChange()" class="w-full font-mono text-xs px-2.5 py-2 bg-white border border-zinc-900 focus:outline-none">
+                                <option value="webcam">1. Local Webcam (Browser)</option>
+                                <option value="mjpeg">2. HTTP / HTTPS MJPEG Stream</option>
+                                <option value="rtsp">3. RTSP Stream (via Proxy Server)</option>
+                                <option value="videofile">4. File Video Uji (MP4 / WebM / MOV)</option>
+                            </select>
+                        </div>
+
+                        <div id="cfg-webcam" class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="font-mono text-[11px] uppercase text-zinc-600">Perangkat Webcam</label>
+                                <button onclick="populateWebcams()" class="font-mono text-[11px] underline text-zinc-600 hover:text-zinc-900">Refresh</button>
+                            </div>
+                            <select id="webcam-select" class="w-full font-mono text-xs px-2.5 py-2 bg-white border border-zinc-900 focus:outline-none">
+                                <option value="">Mendeteksi perangkat kamera...</option>
+                            </select>
+                            <p class="font-mono text-[11px] text-zinc-500 leading-relaxed">
+                                Tips: Buka di Chrome/Edge dan izinkan akses kamera pada browser.
+                            </p>
+                        </div>
+
+                        <div id="cfg-mjpeg" class="hidden space-y-2.5">
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">URL HTTP MJPEG / Video</label>
+                                <input id="mjpeg-url-input" type="text" placeholder="http://192.168.1.25:8080/video"
+                                    class="w-full font-mono text-xs px-2.5 py-2 sub-box text-zinc-900 focus:outline-none focus:border-zinc-900">
+                            </div>
+                            <label class="flex items-center gap-2 font-mono text-[11px] text-zinc-700 cursor-pointer">
+                                <input id="mjpeg-use-proxy" type="checkbox" checked class="accent-zinc-900">
+                                <span>Lewatkan Proxy Server (Bebas CORS)</span>
+                            </label>
+                        </div>
+
+                        <div id="cfg-rtsp" class="hidden space-y-2.5">
+                            <div class="flex border border-zinc-900 font-mono text-[11px]">
+                                <button id="btn-rtsp-tab-url" onclick="setRtspInputMode('url')" class="flex-1 py-1.5 bg-zinc-900 text-white font-semibold">URL Lengkap</button>
+                                <button id="btn-rtsp-tab-form" onclick="setRtspInputMode('form')" class="flex-1 py-1.5 bg-white text-zinc-700 hover:bg-[#F4F4F2]">Form Terpisah</button>
+                            </div>
+
+                            <div id="rtsp-mode-url">
+                                <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">URL RTSP</label>
+                                <input id="rtsp-url-input" type="text" placeholder="rtsp://admin:password@10.14.60.10:554/stream?mode=real&idc=1&ids=1"
+                                    class="w-full font-mono text-xs px-2.5 py-2 sub-box text-zinc-900 focus:outline-none focus:border-zinc-900">
+                            </div>
+
+                            <div id="rtsp-mode-form" class="hidden space-y-2">
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div class="col-span-2">
+                                        <label class="block font-mono text-[10px] uppercase text-zinc-600 mb-0.5">IP / Host</label>
+                                        <input id="rtsp-host" type="text" placeholder="10.14.60.10" oninput="syncRtspFromForm()"
+                                            class="w-full font-mono text-xs px-2 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                                    </div>
+                                    <div>
+                                        <label class="block font-mono text-[10px] uppercase text-zinc-600 mb-0.5">Port</label>
+                                        <input id="rtsp-port" type="text" value="554" oninput="syncRtspFromForm()"
+                                            class="w-full font-mono text-xs px-2 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block font-mono text-[10px] uppercase text-zinc-600 mb-0.5">Username</label>
+                                        <input id="rtsp-user" type="text" placeholder="admin" oninput="syncRtspFromForm()"
+                                            class="w-full font-mono text-xs px-2 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                                    </div>
+                                    <div>
+                                        <label class="block font-mono text-[10px] uppercase text-zinc-600 mb-0.5">Password</label>
+                                        <input id="rtsp-pass" type="password" placeholder="••••••" oninput="syncRtspFromForm()"
+                                            class="w-full font-mono text-xs px-2 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block font-mono text-[10px] uppercase text-zinc-600 mb-0.5">Path Stream</label>
+                                    <input id="rtsp-path" type="text" placeholder="/stream?mode=real&idc=1&ids=1" oninput="syncRtspFromForm()"
+                                        class="w-full font-mono text-xs px-2 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="cfg-videofile" class="hidden space-y-2.5">
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">Pilih File Video Uji</label>
+                                <input id="video-file-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/*"
+                                    onchange="onVideoFileSelected(event)"
+                                    class="w-full font-mono text-xs px-2 py-1.5 bg-white border border-zinc-900 file:mr-2 file:py-1 file:px-2.5 file:border-0 file:bg-zinc-900 file:text-white file:text-[11px] file:font-mono cursor-pointer">
+                            </div>
+                            <p class="font-mono text-[11px] text-zinc-500 leading-relaxed">
+                                Video diputar langsung di browser (mendukung Play/Pause, Seek, Loop, &amp; Speed) dan dianalisis penuh oleh SCRFD + ArcFace + Anti-Spoof.
+                            </p>
+                        </div>
+
+                        <div id="cfg-quality" class="hidden pt-1 border-t border-zinc-200">
+                            <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">Kualitas Output &amp; Latensi</label>
+                            <select id="stream-quality-profile" class="w-full font-mono text-xs px-2.5 py-2 bg-white border border-zinc-900 focus:outline-none">
+                                <option value="original" selected>Original (Resolusi Asli · JPEG 80)</option>
+                                <option value="720p">720p Seimbang (Max 1280px · JPEG 75)</option>
+                                <option value="480p">480p Super Ringan (Max 854px · JPEG 68)</option>
+                            </select>
+                            <p class="font-mono text-[10px] text-zinc-500 mt-1">
+                                Mode low-latency (drop frame lama) selalu aktif di semua profil.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button id="btn-test-stream" onclick="testCurrentStream()" class="hidden font-mono text-xs font-semibold uppercase py-2 border border-zinc-900 bg-white hover:bg-[#EAEAE6] transition">
+                                Test Koneksi
+                            </button>
+                            <button id="btn-connect" onclick="connectSource()" class="col-span-2 font-mono text-xs font-semibold uppercase py-2 bg-zinc-900 text-white hover:bg-emerald-700 transition">
+                                Connect Stream
+                            </button>
+                        </div>
+
+                        <button id="btn-stop" onclick="stopSource()" class="hidden w-full font-mono text-xs font-semibold uppercase py-2 border border-red-700 text-red-700 bg-white hover:bg-red-700 hover:text-white transition">
+                            Disconnect Stream
+                        </button>
+                    </div>
+
+                    <div class="panel-box">
+                        <div class="border-b border-zinc-900 px-4 py-2.5 bg-[#F9F9F8] flex items-center justify-between">
+                            <span class="font-mono text-xs font-bold uppercase tracking-wider">Preset Kamera</span>
+                            <span id="preset-count" class="font-mono text-[11px] text-zinc-600">0 PRESET</span>
+                        </div>
+                        <div class="p-3 border-b border-zinc-200 flex gap-2">
+                            <input id="preset-name-input" type="text" placeholder="Nama preset (mis. CCTV Pintu 1)"
+                                class="flex-1 min-w-0 font-mono text-xs px-2.5 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                            <button onclick="savePreset()" class="font-mono text-xs font-semibold px-3 py-1.5 bg-zinc-900 text-white hover:bg-emerald-700 transition shrink-0">
+                                Simpan
+                            </button>
+                        </div>
+                        <div id="preset-list" class="divide-y divide-zinc-200 max-h-56 overflow-y-auto bg-white">
+                            <div class="p-4 text-center font-mono text-xs text-zinc-400">Belum ada preset tersimpan.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- MENU 2: FACE REGISTER                                     -->
+            <!-- ========================================================= -->
+            <section id="view-register" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                <div class="xl:col-span-7 space-y-5">
+                    <div class="panel-box">
+                        <div class="border-b border-zinc-900 px-3.5 py-2 bg-[#F9F9F8] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold">CAPTURE STUDIO</span>
+                                <span id="reg-pose-badge" class="hidden px-1.5 py-0.5 border border-zinc-400 bg-white text-[10px] text-zinc-700">POSE: -</span>
+                            </div>
+                            <span id="reg-readiness-pill" class="px-2 py-0.5 text-[11px] font-semibold bg-zinc-200 text-zinc-700">KAMERA BELUM AKTIF</span>
+                        </div>
+
+                        <div id="stage-slot-register"></div>
+
+                        <div class="border-t border-zinc-900 px-3.5 py-2 bg-white flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-600">
+                            <span>Tips akurasi: daftarkan <strong>5 pose</strong> (Depan, Kiri, Kanan, Atas, Bawah) dengan ID yang sama.</span>
+                            <button onclick="switchMenu('streaming')" class="underline text-zinc-800 hover:text-emerald-700">Atur Sumber</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-box p-4 space-y-3.5">
+                        <div class="flex items-center justify-between border-b border-zinc-300 pb-2">
+                            <span class="font-mono text-xs font-bold uppercase tracking-wider">Formulir Registrasi Multi-Pose</span>
+                            <span class="font-mono text-[11px] text-zinc-500">ARCFACE 512-DIM</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">Nomor ID / NIM / NIP</label>
+                                <input id="reg-id" type="text" placeholder="contoh: 1301220045"
+                                    class="w-full font-mono text-xs px-2.5 py-2 sub-box text-zinc-900 focus:outline-none focus:border-zinc-900">
+                            </div>
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-zinc-600 mb-1">Nama Lengkap</label>
+                                <input id="reg-name" type="text" placeholder="contoh: Kamaluddin Baihaqi"
+                                    class="w-full font-mono text-xs px-2.5 py-2 sub-box text-zinc-900 focus:outline-none focus:border-zinc-900">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 font-mono text-[11px] text-zinc-700 cursor-pointer">
+                                <input id="reg-check-liveness" type="checkbox" checked class="accent-zinc-900">
+                                <span>Tolak foto/layar HP saat registrasi (Anti-Spoof)</span>
+                            </label>
+                            <button onclick="clearRegForm()" class="font-mono text-[11px] underline text-zinc-500 hover:text-zinc-900">Reset Form</button>
+                        </div>
+
+                        <div class="grid grid-cols-5 gap-1.5 font-mono text-[10px] text-center" id="wizard-steps-bar">
+                            <div id="wstep-DEPAN" class="py-1.5 px-1 border border-zinc-300 bg-[#F9F9F8] text-zinc-500">1. Depan</div>
+                            <div id="wstep-KIRI" class="py-1.5 px-1 border border-zinc-300 bg-[#F9F9F8] text-zinc-500">2. Kiri</div>
+                            <div id="wstep-KANAN" class="py-1.5 px-1 border border-zinc-300 bg-[#F9F9F8] text-zinc-500">3. Kanan</div>
+                            <div id="wstep-ATAS" class="py-1.5 px-1 border border-zinc-300 bg-[#F9F9F8] text-zinc-500">4. Atas</div>
+                            <div id="wstep-BAWAH" class="py-1.5 px-1 border border-zinc-300 bg-[#F9F9F8] text-zinc-500">5. Bawah</div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button onclick="toggleBiometricWizard()" id="btn-wizard" class="font-mono text-xs font-semibold uppercase tracking-wider py-2.5 bg-zinc-900 text-white hover:bg-emerald-700 transition">
+                                Mulai Registrasi Biometrik
+                            </button>
+                            <button onclick="onSecondaryRegisterClick()" id="btn-register" class="font-mono text-xs font-semibold uppercase tracking-wider py-2.5 border border-zinc-900 bg-white text-zinc-900 hover:bg-[#EAEAE6] transition">
+                                Capture Manual 1 Pose
+                            </button>
+                        </div>
+
+                        <button onclick="finishRegistration()" id="btn-wizard-finish" class="hidden w-full font-mono text-xs font-semibold uppercase tracking-wider py-2.5 bg-emerald-700 text-white hover:bg-emerald-800 transition">
+                            ✓ Finish — Selesai &amp; Kosongkan Formulir
+                        </button>
+
+                        <div id="reg-feedback" class="hidden font-mono text-xs px-3 py-2 border"></div>
+                    </div>
+                </div>
+
+                <div class="xl:col-span-5">
+                    <div class="panel-box">
+                        <div class="border-b border-zinc-900 px-4 py-2.5 bg-[#F9F9F8] flex items-center justify-between">
+                            <span class="font-mono text-xs font-bold uppercase tracking-wider">Database Wajah (Server)</span>
+                            <span id="enrolled-count" class="font-mono text-xs font-semibold text-zinc-700">0 TERDAFTAR</span>
+                        </div>
+
+                        <div class="p-3 border-b border-zinc-200 bg-white">
+                            <input id="enrolled-search" type="text" oninput="renderEnrolledList()" placeholder="Cari nama atau ID..."
+                                class="w-full font-mono text-xs px-2.5 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                        </div>
+
+                        <div id="enrolled-list" class="divide-y divide-zinc-200 max-h-[460px] overflow-y-auto bg-white">
+                            <div class="p-6 text-center font-mono text-xs text-zinc-400">
+                                Belum ada wajah terdaftar.
+                            </div>
+                        </div>
+
+                        <div class="border-t border-zinc-300 px-4 py-2.5 bg-[#F9F9F8] flex flex-wrap justify-between items-center gap-2 font-mono text-[11px]">
+                            <span class="text-zinc-500">Storage: Server JSON (Permanen)</span>
+                            <div class="flex items-center gap-3">
+                                <button onclick="document.getElementById('import-json-input').click()" class="underline hover:text-zinc-900">Import JSON</button>
+                                <input id="import-json-input" type="file" accept=".json" onchange="importDatabaseJSON(event)" class="hidden">
+                                <button onclick="exportDatabaseJSON()" class="underline hover:text-zinc-900">Backup JSON</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- MENU 3: FACE RECOGNITION                                  -->
+            <!-- ========================================================= -->
+            <section id="view-recognition" class="hidden space-y-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="panel-box px-4 py-3">
+                        <div class="font-mono text-[10px] uppercase text-zinc-500">Wajah Terdeteksi</div>
+                        <div id="kpi-faces" class="font-mono text-xl font-bold mt-0.5">0</div>
+                    </div>
+                    <div class="panel-box px-4 py-3">
+                        <div class="font-mono text-[10px] uppercase text-zinc-500">Total Hadir Tercatat</div>
+                        <div id="kpi-attendance" class="font-mono text-xl font-bold text-emerald-700 mt-0.5">0</div>
+                    </div>
+                    <div class="panel-box px-4 py-3">
+                        <div class="font-mono text-[10px] uppercase text-zinc-500">Database Wajah</div>
+                        <div id="kpi-enrolled" class="font-mono text-xl font-bold mt-0.5">0</div>
+                    </div>
+                    <div class="panel-box px-4 py-3">
+                        <div class="font-mono text-[10px] uppercase text-zinc-500">Latensi Inferensi AI</div>
+                        <div id="kpi-fps" class="font-mono text-xl font-bold mt-0.5">0 ms</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                    <div class="xl:col-span-7 space-y-4">
+                        <div class="panel-box">
+                            <div class="border-b border-zinc-900 px-3.5 py-2 bg-[#F9F9F8] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-semibold">RECOGNITION VIEWPORT</span>
+                                    <span class="text-zinc-400">|</span>
+                                    <span id="fps-counter" class="text-zinc-700">0 FPS</span>
+                                    <span class="text-zinc-400">|</span>
+                                    <span id="face-count" class="text-zinc-700">FACES: 0</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button onclick="toggleVisionAi()" id="btn-vision-ai" class="px-2 py-0.5 border border-blue-700 bg-white text-blue-700 hover:bg-blue-700 hover:text-white text-[11px] font-semibold transition">
+                                        VISION AI: OFF
+                                    </button>
+                                    <button onclick="manualVisionSnap()" id="btn-vision-snap" class="px-2 py-0.5 border border-zinc-900 bg-white hover:bg-blue-700 hover:text-white text-[11px] font-semibold transition">
+                                        SNAP UNKNOWN
+                                    </button>
+                                    <button onclick="toggleAntiSpoof()" id="btn-antispoof" class="px-2 py-0.5 border border-emerald-700 bg-emerald-700 text-white text-[11px] font-semibold">
+                                        ANTI-SPOOF: ON
+                                    </button>
+                                    <button onclick="toggleAutoLog()" id="btn-autolog" class="px-2 py-0.5 border border-zinc-900 bg-zinc-900 text-white text-[11px] font-semibold">
+                                        AUTO-LOG: ON
+                                    </button>
+                                    <button onclick="toggleKeypoints()" id="btn-mesh" class="px-2 py-0.5 border border-zinc-900 bg-white hover:bg-zinc-900 hover:text-white text-[11px] transition">
+                                        KPS: ON
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="stage-slot-recognition"></div>
+
+                            <div class="border-t border-zinc-900 px-3.5 py-2.5 bg-white flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-zinc-500">ARCFACE THRESHOLD:</span>
+                                    <input id="ctrl-thresh" type="range" min="0.30" max="0.80" step="0.01" value="0.40" oninput="updateThreshold(this.value)" class="w-24">
+                                    <span id="lbl-thresh" class="font-semibold text-zinc-900">0.40</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-zinc-500">COOLDOWN:</span>
+                                    <select id="ctrl-cooldown" onchange="updateCooldown(this.value)" class="px-2 py-0.5 border border-zinc-400 bg-[#F9F9F8] text-xs focus:outline-none">
+                                        <option value="10">10 detik</option>
+                                        <option value="30" selected>30 detik</option>
+                                        <option value="60">60 detik</option>
+                                        <option value="300">5 menit</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stage-2 Multi-Provider Vision Escalation Panel -->
+                        <div class="panel-box">
+                            <div class="border-b border-zinc-900 px-3.5 py-2 bg-[#F9F9F8] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold uppercase">Analisis Vision Lanjutan (UNKNOWN)</span>
+                                    <span id="vision-api-badge" class="text-[10px] px-1.5 py-0.5 border border-zinc-400 bg-white text-zinc-600">API BELUM DISET</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="flex items-center gap-1 text-[11px] text-zinc-700 cursor-pointer">
+                                        <input id="chk-vision-autolog" type="checkbox" class="accent-blue-700">
+                                        <span>Auto-Log ASUMSI</span>
+                                    </label>
+                                    <button onclick="toggleVisionConfigDrawer()" class="text-[11px] underline text-zinc-700 hover:text-zinc-900">
+                                        Atur API / Endpoint
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="vision-config-drawer" class="hidden border-b border-zinc-300 p-3.5 bg-[#F4F4F2] space-y-2.5 font-mono text-xs">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-zinc-600 mb-0.5">Preset / Format API</label>
+                                        <select id="vision-preset-select" onchange="applyVisionPreset(this.value)" class="w-full px-2 py-1.5 bg-white border border-zinc-900 focus:outline-none">
+                                            <option value="gemini">Google Gemini (Native API)</option>
+                                            <option value="openai">OpenAI (Chat Completions)</option>
+                                            <option value="openrouter">OpenRouter (OpenAI-Compatible)</option>
+                                            <option value="groq">Groq Vision (OpenAI-Compatible)</option>
+                                            <option value="ollama">Ollama Lokal (Tanpa API Key)</option>
+                                            <option value="custom">Custom OpenAI-Compatible Endpoint</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-0.5">
+                                            <label class="block text-[10px] uppercase text-zinc-600">Pilih Model (Auto-Detect)</label>
+                                            <button type="button" id="btn-detect-models" onclick="detectVisionModels(true)" class="text-[10px] underline text-blue-700 hover:text-blue-900">
+                                                Refresh Model
+                                            </button>
+                                        </div>
+                                        <select id="vision-model-select" onchange="onVisionModelSelectChange()" class="w-full px-2 py-1.5 bg-white border border-zinc-900 focus:outline-none">
+                                            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                                            <option value="__MANUAL__">+ Ketik nama model manual...</option>
+                                        </select>
+                                        <input id="vision-model-input" type="text" value="gemini-2.5-flash" placeholder="Ketik nama model manual..."
+                                            class="hidden mt-1.5 w-full px-2.5 py-1.5 bg-white border border-zinc-900 focus:outline-none">
+                                        <div id="vision-detect-status" class="text-[10px] text-zinc-500 mt-0.5 hidden"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[10px] uppercase text-zinc-600 mb-0.5">Endpoint URL</label>
+                                    <input id="vision-endpoint-input" type="text" value="https://generativelanguage.googleapis.com/v1beta"
+                                        onchange="detectVisionModels(false)"
+                                        placeholder="https://api.openai.com/v1/chat/completions"
+                                        class="w-full px-2.5 py-1.5 bg-white border border-zinc-900 focus:outline-none">
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                                    <div class="sm:col-span-9">
+                                        <label class="block text-[10px] uppercase text-zinc-600 mb-0.5">API Key <span class="text-zinc-400">(Opsional untuk server lokal Ollama/LM Studio)</span></label>
+                                        <input id="vision-api-key-input" type="password" onchange="detectVisionModels(false)" placeholder="Masukkan API Key (kosongkan jika tidak mengubah / lokal)"
+                                            class="w-full px-2.5 py-1.5 bg-white border border-zinc-900 focus:outline-none">
+                                    </div>
+                                    <button onclick="saveVisionConfig()" class="sm:col-span-3 py-1.5 bg-zinc-900 text-white font-semibold hover:bg-blue-700 transition">
+                                        Simpan Config
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="vision-result-box" class="p-3.5 bg-white font-mono text-xs text-zinc-500">
+                                Belum ada analisis Vision lanjutan. Aktifkan <strong>VISION AI: ON</strong> atau klik <strong>SNAP UNKNOWN</strong> saat wajah tidak dikenali.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="xl:col-span-5">
+                        <div class="panel-box">
+                            <div class="border-b border-zinc-900 px-4 py-2.5 bg-[#F9F9F8] flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <h2 class="font-mono text-xs font-bold uppercase tracking-wider">Log Presensi Real-Time</h2>
+                                    <span id="attendance-total" class="font-mono text-[11px] bg-zinc-900 text-white px-2 py-0.5">0 TERCATAT</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="exportAttendanceCSV()" class="font-mono text-[11px] px-2.5 py-1 border border-zinc-900 bg-white hover:bg-zinc-900 hover:text-white transition">
+                                        Export CSV
+                                    </button>
+                                    <button onclick="clearAttendance()" class="font-mono text-[11px] px-2 py-1 border border-zinc-400 text-zinc-600 hover:border-red-700 hover:text-red-700 transition">
+                                        Reset
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="p-3 border-b border-zinc-200 bg-white">
+                                <input id="attendance-search" type="text" oninput="renderAttendanceTable()" placeholder="Filter nama atau ID..."
+                                    class="w-full font-mono text-xs px-2.5 py-1.5 sub-box focus:outline-none focus:border-zinc-900">
+                            </div>
+
+                            <div class="overflow-x-auto max-h-[430px] overflow-y-auto">
+                                <table class="w-full text-left border-collapse font-mono text-xs">
+                                    <thead class="bg-[#EAEAE6] border-b border-zinc-900 text-zinc-700 sticky top-0">
+                                        <tr>
+                                            <th class="py-2 px-3 font-semibold">WAKTU</th>
+                                            <th class="py-2 px-3 font-semibold">IDENTITAS</th>
+                                            <th class="py-2 px-3 font-semibold">SKOR</th>
+                                            <th class="py-2 px-3 font-semibold">STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="attendance-tbody" class="divide-y divide-zinc-200 bg-white">
+                                        <tr>
+                                            <td colspan="4" class="py-8 text-center text-zinc-400">Belum ada data presensi terekam.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SHARED PERSISTENT VIDEO STAGE (Moves seamlessly per menu) -->
+    <!-- ========================================================= -->
+    <div id="shared-stage-pool" class="hidden">
+        <div id="shared-stage-wrapper">
+            <div id="shared-stage" class="relative aspect-video bg-zinc-950 overflow-hidden select-none flex items-center justify-center">
+                <video id="webcam-video" autoplay playsinline muted class="hidden w-full h-full object-contain"></video>
+                <img id="network-img" crossorigin="anonymous" alt="" class="hidden w-full h-full object-contain" />
+                <canvas id="overlay-canvas" class="absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
+
+                <!-- Responsive Enlarged Square Framing Guide Overlay -->
+                <div id="register-guide" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center p-3">
+                    <div id="register-guide-box" class="h-[84%] aspect-square max-w-[82%] border-2 border-dashed border-emerald-400/85 relative transition-colors duration-300">
+                        <span class="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-emerald-400"></span>
+                        <span class="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-emerald-400"></span>
+                        <span class="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-emerald-400"></span>
+                        <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-emerald-400"></span>
+
+                        <div id="wizard-guide-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-900/90 border border-emerald-400 text-white font-mono text-xs font-semibold px-3 py-1 shadow transition-all duration-300">
+                            1/5 · HADAP LURUS KE KAMERA
+                        </div>
+
+                        <div id="wizard-hold-track" class="hidden absolute bottom-2.5 left-3 right-3 h-2 bg-black/65 overflow-hidden">
+                            <div id="wizard-hold-bar" class="h-full bg-emerald-400 transition-all duration-300 ease-out" style="width: 0%"></div>
+                        </div>
+
+                        <span id="register-guide-label" class="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-black/80 text-emerald-300 font-mono text-[11px] px-2.5 py-0.5">
+                            POSISIKAN WAJAH DI DALAM KOTAK
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Idle Placeholder -->
+                <div id="idle-placeholder" class="text-center font-mono px-4">
+                    <div class="border border-zinc-700 bg-zinc-900/90 text-zinc-300 px-4 py-3 text-xs">
+                        BELUM ADA STREAM AKTIF
+                    </div>
+                    <p class="text-[11px] text-zinc-400 mt-2">Hubungkan kamera atau pilih File Video di menu <span class="text-white font-semibold">1. Camera Streaming</span></p>
+                    <button id="idle-goto-streaming" onclick="switchMenu('streaming')" class="hidden mt-3 font-mono text-xs px-3 py-1.5 bg-white text-zinc-900 font-semibold hover:bg-emerald-600 hover:text-white transition">
+                        Buka Camera Streaming
+                    </button>
+                </div>
+            </div>
+
+            <!-- Video File Player Controls -->
+            <div id="video-player-controls" class="hidden border-t border-zinc-800 bg-zinc-900 text-zinc-200 px-3.5 py-2 flex flex-wrap items-center gap-2.5 font-mono text-xs">
+                <button id="btn-vp-play" onclick="toggleVideoPlay()" class="px-2.5 py-1 bg-white text-zinc-900 font-semibold hover:bg-emerald-500 hover:text-white transition">
+                    Pause
+                </button>
+                <span id="vp-time" class="text-[11px] text-zinc-400 w-24 shrink-0">00:00 / 00:00</span>
+                <input id="vp-seek" type="range" min="0" max="100" step="0.1" value="0" oninput="seekVideoFile(this.value)" class="flex-1 min-w-[100px] accent-emerald-500">
+                <select id="vp-speed" onchange="setVideoSpeed(this.value)" class="bg-zinc-800 border border-zinc-700 text-zinc-200 px-1.5 py-1 text-[11px]">
+                    <option value="0.5">0.5x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.5">1.5x</option>
+                </select>
+                <button id="btn-vp-loop" onclick="toggleVideoLoop()" class="px-2 py-1 border border-emerald-500 text-emerald-400 text-[11px]">
+                    LOOP: ON
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let engineReady = false;
+        let activeMenu = "streaming";
+        let isRunning = false;
+        let streamStatus = "idle";
+        let connectTimeoutHandle = null;
+        let statsPollHandle = null;
+        let usingBackendProxy = false;
+        let aiBusy = false;
+        let lastAiTime = 0;
+        const AI_INTERVAL_MS = 110;
+
+        let showKeypoints = true;
+        let antiSpoofEnabled = true;
+        let autoLogEnabled = true;
+        let similarityThreshold = 0.40;
+        const LIVENESS_THRESHOLD = 0.35;
+        let cooldownMs = 30000;
+
+        const WIZARD_STEPS = [
+            { key: "DEPAN", label: "1. Depan", arrow: "●", hint: "HADAP LURUS KE KAMERA" },
+            { key: "KIRI",  label: "2. Kiri",  arrow: "←", hint: "TOLEH SEDIKIT KE KIRI" },
+            { key: "KANAN", label: "3. Kanan", arrow: "→", hint: "TOLEH SEDIKIT KE KANAN" },
+            { key: "ATAS",  label: "4. Atas",  arrow: "↑", hint: "ANGKAT DAGU SEDIKIT KE ATAS" },
+            { key: "BAWAH", label: "5. Bawah", arrow: "↓", hint: "TUNDUKKAN KEPALA SEDIKIT" }
+        ];
+        let wizardActive = false;
+        let wizardStepIdx = 0;
+        let wizardCompleted = new Set();
+        let wizardHoldFrames = 0;
+        let wizardCapturing = false;
+        let wizardPauseUntil = 0;
+        let wizardPauseText = "";
+        let hasCapturedInSession = false;
+        const WIZARD_HOLD_REQUIRED = 6;
+        const WIZARD_STEP_PAUSE_MS = 1200;
+
+        let activeMediaStream = null;
+        let activeVideoObjectUrl = null;
+        let selectedVideoFile = null;
+        let currentMode = "webcam";
+        let currentSourceLabel = "";
+        let rtspInputMode = "url";
+
+        let lastVideoTime = -1;
+        let localFrameCount = 0;
+        let localFpsStart = performance.now();
+
+        let latestFaces = [];
+        let trackedFaces = [];
+        const TRACK_HOLD_MS = 900;
+        let consecutiveMatchStreak = new Map();
+        const REQUIRED_STREAK = 3;
+
+        let visionConfigured = false;
+        let visionAiEnabled = false;
+        let visionBusy = false;
+        let unknownStreak = 0;
+        let lastVisionCallTime = 0;
+        const VISION_COOLDOWN_MS = 6000;
+        let lastVisionAssumption = null;
+
+        let enrolledFaces = [];
+        let attendanceLogs = [];
+        let cameraPresets = JSON.parse(localStorage.getItem("mp_camera_presets") || "[]");
+        const lastCheckInMap = new Map();
+
+        const sharedStageWrapper = document.getElementById("shared-stage-wrapper");
+        const videoEl = document.getElementById("webcam-video");
+        const imgEl = document.getElementById("network-img");
+        const canvasEl = document.getElementById("overlay-canvas");
+        const ctx = canvasEl.getContext("2d");
+
+        const captureCanvas = document.createElement("canvas");
+        const captureCtx = captureCanvas.getContext("2d");
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function maskPassword(url) {
+            return String(url || "").replace(/(rtsp|https?):\/\/([^:/@]+):([^@]+)@/i, "$1://$2:***@");
+        }
+
+        function formatSec(sec) {
+            if (!isFinite(sec) || sec < 0) return "00:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }
+
+        function isVideoElementMode() {
+            return currentMode === "webcam" || currentMode === "videofile";
+        }
+
+        const MENU_META = {
+            streaming: {
+                title: "1. Camera Streaming",
+                subtitle: "Konfigurasi Webcam, MJPEG, RTSP, atau File Video Uji"
+            },
+            register: {
+                title: "2. Face Register",
+                subtitle: "Registrasi wajah multi-pose (ArcFace 512-dim) & database server permanen"
+            },
+            recognition: {
+                title: "3. Face Recognition",
+                subtitle: "Pengenalan wajah SCRFD + ArcFace + Anti-Spoofing MiniFASNetV2 real-time"
+            }
+        };
+
+        window.toggleSidebar = function() {
+            const sb = document.getElementById("sidebar");
+            const collapsed = sb.classList.toggle("collapsed");
+            localStorage.setItem("mp_sidebar_collapsed", collapsed ? "1" : "0");
+        };
+
+        window.openMobileSidebar = function() {
+            document.getElementById("sidebar").classList.add("mobile-open");
+            document.getElementById("mobile-backdrop").classList.remove("hidden");
+        };
+
+        window.closeMobileSidebar = function() {
+            document.getElementById("sidebar").classList.remove("mobile-open");
+            document.getElementById("mobile-backdrop").classList.add("hidden");
+        };
+
+        window.switchMenu = function(menu) {
+            if (!MENU_META[menu]) return;
+            activeMenu = menu;
+
+            document.getElementById("page-title").innerText = MENU_META[menu].title;
+            document.getElementById("page-subtitle").innerText = MENU_META[menu].subtitle;
+
+            ["streaming", "register", "recognition"].forEach(m => {
+                const section = document.getElementById(`view-${m}`);
+                const navBtn = document.getElementById(`nav-${m}`);
+                const isActive = m === menu;
+                section.classList.toggle("hidden", !isActive);
+
+                navBtn.className = isActive
+                    ? "sb-item w-full flex items-center gap-3 px-3 py-2.5 border border-zinc-900 bg-zinc-900 text-white text-left transition font-mono text-xs"
+                    : "sb-item w-full flex items-center gap-3 px-3 py-2.5 border border-transparent hover:border-zinc-300 hover:bg-[#F4F4F2] text-zinc-700 text-left transition font-mono text-xs";
+            });
+
+            const targetSlot = document.getElementById(`stage-slot-${menu}`);
+            targetSlot.appendChild(sharedStageWrapper);
+            if ((videoEl.srcObject || videoEl.src) && videoEl.paused && currentMode === "webcam") {
+                videoEl.play().catch(() => {});
+            }
+
+            if (menu === "streaming") {
+                ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            } else {
+                lastAiTime = 0;
+            }
+
+            updateStageOverlays();
+            closeMobileSidebar();
+        };
+
+        function updateStageOverlays() {
+            const regGuide = document.getElementById("register-guide");
+            const idleBtn = document.getElementById("idle-goto-streaming");
+            regGuide.classList.toggle("hidden", !(activeMenu === "register" && isRunning && streamStatus === "live"));
+            idleBtn.classList.toggle("hidden", activeMenu === "streaming");
+        }
+
+        async function checkEngineStatus() {
+            const sbEngine = document.getElementById("sb-engine-state");
+            try {
+                const res = await fetch("/api/engine_status");
+                const st = await res.json();
+                engineReady = Boolean(st.ready);
+                sbEngine.innerText = engineReady ? "ARCFACE OK" : "ERROR";
+                sbEngine.className = engineReady ? "font-semibold text-emerald-700" : "font-semibold text-red-700";
+            } catch (_) {
+                sbEngine.innerText = "OFFLINE";
+                sbEngine.className = "font-semibold text-red-700";
+            }
+        }
+
+        async function loadEnrolledFromServer() {
+            try {
+                const res = await fetch("/api/enrolled");
+                const data = await res.json();
+                enrolledFaces = data.enrolled || [];
+                renderEnrolledList();
+            } catch (_) {}
+        }
+
+        async function loadAttendanceFromServer() {
+            try {
+                const res = await fetch("/api/attendance");
+                const data = await res.json();
+                attendanceLogs = data.attendance || [];
+                renderAttendanceTable();
+            } catch (_) {}
+        }
+
+        window.populateWebcams = async function() {
+            const select = document.getElementById("webcam-select");
+            try {
+                const tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                tempStream.getTracks().forEach(t => t.stop());
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoInputs = devices.filter(d => d.kind === "videoinput");
+                select.innerHTML = "";
+                if (videoInputs.length === 0) {
+                    select.innerHTML = '<option value="">Tidak ada webcam terdeteksi</option>';
+                    return;
+                }
+                videoInputs.forEach((dev, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = dev.deviceId;
+                    opt.text = dev.label || `Webcam #${idx + 1}`;
+                    select.appendChild(opt);
+                });
+            } catch (_) {
+                select.innerHTML = '<option value="default">Default Webcam (Izin diminta saat Connect)</option>';
+            }
+        };
+
+        window.onSourceModeChange = function() {
+            const mode = document.getElementById("source-mode").value;
+            document.getElementById("cfg-webcam").classList.toggle("hidden", mode !== "webcam");
+            document.getElementById("cfg-mjpeg").classList.toggle("hidden", mode !== "mjpeg");
+            document.getElementById("cfg-rtsp").classList.toggle("hidden", mode !== "rtsp");
+            document.getElementById("cfg-videofile").classList.toggle("hidden", mode !== "videofile");
+            document.getElementById("cfg-quality").classList.toggle("hidden", mode === "webcam" || mode === "videofile");
+
+            const testBtn = document.getElementById("btn-test-stream");
+            const connectBtn = document.getElementById("btn-connect");
+            if (mode === "webcam" || mode === "videofile") {
+                testBtn.classList.add("hidden");
+                connectBtn.classList.add("col-span-2");
+                connectBtn.innerText = mode === "videofile" ? "Putar Video Uji" : "Connect Stream";
+            } else {
+                testBtn.classList.remove("hidden");
+                connectBtn.classList.remove("col-span-2");
+                connectBtn.innerText = "Connect Stream";
+            }
+        };
+
+        window.onVideoFileSelected = function(event) {
+            selectedVideoFile = event.target.files?.[0] || null;
+            if (selectedVideoFile) {
+                showStreamFeedback("ok", `File video siap: ${selectedVideoFile.name} (${(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB). Klik [Putar Video Uji].`);
+            }
+        };
+
+        window.setRtspInputMode = function(mode) {
+            rtspInputMode = mode;
+            const isUrl = mode === "url";
+            document.getElementById("rtsp-mode-url").classList.toggle("hidden", !isUrl);
+            document.getElementById("rtsp-mode-form").classList.toggle("hidden", isUrl);
+
+            document.getElementById("btn-rtsp-tab-url").className = isUrl
+                ? "flex-1 py-1.5 bg-zinc-900 text-white font-semibold"
+                : "flex-1 py-1.5 bg-white text-zinc-700 hover:bg-[#F4F4F2]";
+            document.getElementById("btn-rtsp-tab-form").className = !isUrl
+                ? "flex-1 py-1.5 bg-zinc-900 text-white font-semibold"
+                : "flex-1 py-1.5 bg-white text-zinc-700 hover:bg-[#F4F4F2]";
+        };
+
+        window.syncRtspFromForm = function() {
+            const host = document.getElementById("rtsp-host").value.trim();
+            const port = document.getElementById("rtsp-port").value.trim() || "554";
+            const user = document.getElementById("rtsp-user").value.trim();
+            const pass = document.getElementById("rtsp-pass").value;
+            let path = document.getElementById("rtsp-path").value.trim();
+            if (path && !path.startsWith("/")) path = "/" + path;
+
+            if (!host) {
+                document.getElementById("rtsp-url-input").value = "";
+                return;
+            }
+            const auth = user ? `${encodeURIComponent(user)}:${encodeURIComponent(pass)}@` : "";
+            document.getElementById("rtsp-url-input").value = `rtsp://${auth}${host}:${port}${path}`;
+        };
+
+        function getActiveInputUrl() {
+            const mode = document.getElementById("source-mode").value;
+            if (mode === "mjpeg") return document.getElementById("mjpeg-url-input").value.trim();
+            if (mode === "rtsp") {
+                if (rtspInputMode === "form") window.syncRtspFromForm();
+                return document.getElementById("rtsp-url-input").value.trim();
+            }
+            return "";
+        }
+
+        function getQualityQueryParams() {
+            const prof = document.getElementById("stream-quality-profile").value;
+            if (prof === "720p") return { max_w: 1280, quality: 75 };
+            if (prof === "480p") return { max_w: 854, quality: 68 };
+            return { max_w: 0, quality: 80 };
+        }
+
+        function showStreamFeedback(type, msg) {
+            const box = document.getElementById("stream-feedback");
+            box.classList.remove("hidden");
+            const styles = {
+                ok: "bg-emerald-50 border-emerald-700 text-emerald-900",
+                warn: "bg-amber-50 border-amber-600 text-amber-900",
+                err: "bg-red-50 border-red-700 text-red-900"
+            };
+            box.className = `font-mono text-xs px-4 py-3 border ${styles[type] || styles.warn}`;
+            box.innerText = msg;
+        }
+
+        function updateFpsUI(fpsVal, w, h) {
+            const rounded = Math.round(fpsVal || 0);
+            const fpsText = `${rounded} FPS`;
+            document.getElementById("stream-fps-lbl").innerText = fpsText;
+            document.getElementById("fps-counter").innerText = fpsText;
+            document.getElementById("sb-perf").innerText = (w && h) ? `${fpsText} · ${w}×${h}` : fpsText;
+        }
+
+        function setStreamStatus(state, label) {
+            streamStatus = state;
+            const dot = document.getElementById("stream-dot");
+            const navDot = document.getElementById("nav-stream-dot");
+            const badge = document.getElementById("stream-badge");
+            const sbState = document.getElementById("sb-stream-state");
+
+            const dotColor = {
+                idle: "bg-zinc-400",
+                connecting: "bg-amber-500 animate-pulse",
+                live: "bg-emerald-600",
+                error: "bg-red-600"
+            }[state] || "bg-zinc-400";
+
+            dot.className = `w-2 h-2 inline-block ${dotColor}`;
+            navDot.className = `sb-text w-2 h-2 shrink-0 ${dotColor}`;
+            badge.innerText = label;
+
+            const sbTextMap = { idle: "IDLE", connecting: "CONNECTING", live: "LIVE", error: "ERROR" };
+            const sbColorMap = {
+                idle: "text-zinc-600",
+                connecting: "text-amber-700",
+                live: "text-emerald-700",
+                error: "text-red-700"
+            };
+            sbState.innerText = sbTextMap[state] || "IDLE";
+            sbState.className = `font-semibold ${sbColorMap[state] || "text-zinc-600"}`;
+
+            const activeControls = state !== "idle";
+            document.getElementById("btn-stop").classList.toggle("hidden", !activeControls);
+            document.getElementById("btn-global-stop").classList.toggle("hidden", !activeControls);
+            updateStageOverlays();
+        }
+
+        function startProxyStatsPolling() {
+            clearInterval(statsPollHandle);
+            statsPollHandle = setInterval(async () => {
+                if (!isRunning || !usingBackendProxy) return;
+                try {
+                    const res = await fetch("/api/stream_stats");
+                    const st = await res.json();
+                    if (!st.active) return;
+                    const realFps = st.served_fps > 0 ? st.served_fps : st.source_fps;
+                    const w = imgEl.naturalWidth || st.width || 0;
+                    const h = imgEl.naturalHeight || st.height || 0;
+                    updateFpsUI(realFps, w, h);
+                    if (w && h) document.getElementById("stream-res-lbl").innerText = `${w}×${h}`;
+                    document.getElementById("stream-mode-pill").innerText = st.dropped_frames > 0
+                        ? `LOW-LATENCY · DROP ${st.dropped_frames}`
+                        : "LOW-LATENCY";
+                } catch (_) {}
+            }, 1000);
+        }
+
+        window.toggleVideoPlay = function() {
+            if (currentMode !== "videofile") return;
+            if (videoEl.paused) {
+                videoEl.play().catch(() => {});
+                document.getElementById("btn-vp-play").innerText = "Pause";
+            } else {
+                videoEl.pause();
+                document.getElementById("btn-vp-play").innerText = "Play";
+            }
+        };
+
+        window.seekVideoFile = function(pct) {
+            if (currentMode !== "videofile" || !isFinite(videoEl.duration)) return;
+            videoEl.currentTime = (parseFloat(pct) / 100) * videoEl.duration;
+            lastAiTime = 0;
+        };
+
+        window.setVideoSpeed = function(val) {
+            videoEl.playbackRate = parseFloat(val) || 1.0;
+        };
+
+        window.toggleVideoLoop = function() {
+            videoEl.loop = !videoEl.loop;
+            const btn = document.getElementById("btn-vp-loop");
+            btn.innerText = videoEl.loop ? "LOOP: ON" : "LOOP: OFF";
+            btn.className = videoEl.loop
+                ? "px-2 py-1 border border-emerald-500 text-emerald-400 text-[11px]"
+                : "px-2 py-1 border border-zinc-600 text-zinc-400 text-[11px]";
+        };
+
+        window.testCurrentStream = async function() {
+            const url = getActiveInputUrl();
+            if (!url) return showStreamFeedback("err", "Masukkan URL stream terlebih dahulu.");
+            const btn = document.getElementById("btn-test-stream");
+            btn.disabled = true;
+            btn.innerText = "Menguji...";
+            showStreamFeedback("warn", `Sedang menguji koneksi ke ${maskPassword(url)} ...`);
+
+            try {
+                const res = await fetch("/api/test_stream", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json();
+                showStreamFeedback(data.ok ? "ok" : "err", data.message || "Pengujian selesai.");
+            } catch (err) {
+                showStreamFeedback("err", "Gagal menghubungi server backend: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Test Koneksi";
+            }
+        };
+
+        window.connectSource = async function() {
+            window.stopSource(true);
+            currentMode = document.getElementById("source-mode").value;
+            document.getElementById("idle-placeholder").classList.add("hidden");
+
+            if (currentMode === "webcam") {
+                const deviceId = document.getElementById("webcam-select").value;
+                const constraints = {
+                    video: deviceId && deviceId !== "default"
+                        ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                        : { width: { ideal: 1280 }, height: { ideal: 720 } }
+                };
+                setStreamStatus("connecting", "CONNECTING");
+                try {
+                    activeMediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    videoEl.loop = false;
+                    videoEl.src = "";
+                    videoEl.srcObject = activeMediaStream;
+                    await videoEl.play().catch(() => {});
+                    videoEl.classList.remove("hidden");
+                    imgEl.classList.add("hidden");
+                    currentSourceLabel = "Webcam Lokal";
+                    document.getElementById("stream-source-footer").innerText = "Aktif: Webcam Lokal (Browser WebRTC)";
+                    setStreamStatus("live", "WEBCAM LIVE");
+                    showStreamFeedback("ok", "Webcam lokal berhasil terhubung.");
+                    isRunning = true;
+                    processLoop();
+                } catch (err) {
+                    showStreamFeedback("err", "Gagal mengakses webcam: " + err.message);
+                    window.stopSource(true);
+                    setStreamStatus("error", "WEBCAM ERROR");
+                }
+            } else if (currentMode === "videofile") {
+                if (!selectedVideoFile) {
+                    window.stopSource(true);
+                    return showStreamFeedback("err", "Pilih file video (.mp4 / .webm / .mov) terlebih dahulu.");
+                }
+                activeVideoObjectUrl = URL.createObjectURL(selectedVideoFile);
+                videoEl.srcObject = null;
+                videoEl.src = activeVideoObjectUrl;
+                videoEl.loop = true;
+                videoEl.playbackRate = parseFloat(document.getElementById("vp-speed").value) || 1.0;
+                videoEl.classList.remove("hidden");
+                imgEl.classList.add("hidden");
+                document.getElementById("video-player-controls").classList.remove("hidden");
+                document.getElementById("btn-vp-play").innerText = "Pause";
+                currentSourceLabel = `Video: ${selectedVideoFile.name}`;
+                document.getElementById("stream-source-footer").innerText = `Aktif: ${currentSourceLabel}`;
+                document.getElementById("stream-mode-pill").innerText = "VIDEO TEST";
+                try {
+                    await videoEl.play();
+                    setStreamStatus("live", "VIDEO FILE");
+                    showStreamFeedback("ok", `Memutar video uji: ${selectedVideoFile.name}.`);
+                    isRunning = true;
+                    processLoop();
+                } catch (err) {
+                    showStreamFeedback("err", "Browser tidak dapat memutar format video ini: " + err.message);
+                    window.stopSource(true);
+                    setStreamStatus("error", "VIDEO ERROR");
+                }
+            } else {
+                const rawUrl = getActiveInputUrl();
+                if (!rawUrl) {
+                    window.stopSource(true);
+                    return showStreamFeedback("err", "Masukkan URL stream terlebih dahulu.");
+                }
+
+                videoEl.classList.add("hidden");
+                imgEl.classList.remove("hidden");
+                currentSourceLabel = maskPassword(rawUrl);
+                document.getElementById("stream-source-footer").innerText = `Menghubungkan: ${currentSourceLabel}`;
+                setStreamStatus("connecting", "CONNECTING...");
+                showStreamFeedback("warn", `Menghubungkan ke ${currentSourceLabel} ...`);
+
+                imgEl.onload = () => {
+                    if (!isRunning) return;
+                    clearTimeout(connectTimeoutHandle);
+                    if (streamStatus !== "live") {
+                        setStreamStatus("live", currentMode === "rtsp" ? "RTSP LIVE" : "MJPEG LIVE");
+                        document.getElementById("stream-source-footer").innerText = `Aktif: ${currentSourceLabel}`;
+                        showStreamFeedback("ok", `Stream terhubung (${imgEl.naturalWidth}×${imgEl.naturalHeight}).`);
+                    }
+                };
+                imgEl.onerror = () => {
+                    if (!isRunning) return;
+                    clearTimeout(connectTimeoutHandle);
+                    setStreamStatus("error", "STREAM ERROR");
+                    showStreamFeedback("err", "Stream gagal dimuat. Klik tombol [Test Koneksi] untuk diagnosa.");
+                };
+
+                const q = getQualityQueryParams();
+                const qSuffix = `&max_w=${q.max_w}&quality=${q.quality}&_t=${Date.now()}`;
+
+                if (currentMode === "rtsp") {
+                    usingBackendProxy = true;
+                    imgEl.src = `/video_feed?rtsp=${encodeURIComponent(rawUrl)}${qSuffix}`;
+                } else {
+                    const useProxy = document.getElementById("mjpeg-use-proxy").checked;
+                    const alreadyLocalProxy = rawUrl.startsWith(window.location.origin + "/video_feed");
+                    usingBackendProxy = useProxy || alreadyLocalProxy;
+                    imgEl.src = (useProxy && !alreadyLocalProxy)
+                        ? `/video_feed?url=${encodeURIComponent(rawUrl)}${qSuffix}`
+                        : rawUrl;
+                }
+
+                if (usingBackendProxy) startProxyStatsPolling();
+
+                connectTimeoutHandle = setTimeout(() => {
+                    if (isRunning && streamStatus === "connecting") {
+                        setStreamStatus("error", "NO FRAME");
+                        showStreamFeedback("err", "Belum ada frame video masuk setelah 10 detik. Klik [Test Koneksi].");
+                    }
+                }, 10000);
+
+                isRunning = true;
+                processLoop();
+            }
+        };
+
+        window.stopSource = function(keepFeedback = false) {
+            const wasProxy = usingBackendProxy;
+            isRunning = false;
+            usingBackendProxy = false;
+            aiBusy = false;
+            clearTimeout(connectTimeoutHandle);
+            clearInterval(statsPollHandle);
+            statsPollHandle = null;
+            if (wasProxy) fetch("/api/stop_stream", { method: "POST" }).catch(() => {});
+            if (activeMediaStream) {
+                activeMediaStream.getTracks().forEach(t => t.stop());
+                activeMediaStream = null;
+            }
+            if (activeVideoObjectUrl) {
+                URL.revokeObjectURL(activeVideoObjectUrl);
+                activeVideoObjectUrl = null;
+            }
+            videoEl.pause();
+            videoEl.srcObject = null;
+            videoEl.removeAttribute("src");
+            videoEl.load();
+            imgEl.onload = null;
+            imgEl.onerror = null;
+            imgEl.src = "";
+            videoEl.classList.add("hidden");
+            imgEl.classList.add("hidden");
+            document.getElementById("video-player-controls").classList.add("hidden");
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            document.getElementById("idle-placeholder").classList.remove("hidden");
+            document.getElementById("stream-source-footer").innerText = "Belum ada sumber video aktif";
+            document.getElementById("stream-mode-pill").innerText = "RAW MONITOR";
+            document.getElementById("stream-fps-lbl").innerText = "0 FPS";
+            document.getElementById("stream-res-lbl").innerText = "0×0";
+            document.getElementById("fps-counter").innerText = "0 FPS";
+            document.getElementById("kpi-fps").innerText = "0 ms";
+            document.getElementById("sb-perf").innerText = "0 FPS";
+            document.getElementById("face-count").innerText = "FACES: 0";
+            document.getElementById("kpi-faces").innerText = "0";
+            latestFaces = [];
+            trackedFaces = [];
+            consecutiveMatchStreak.clear();
+            lastVideoTime = -1;
+            localFrameCount = 0;
+            updateRegisterReadiness();
+            setStreamStatus("idle", "IDLE");
+            if (!keepFeedback) document.getElementById("stream-feedback").classList.add("hidden");
+        };
+
+        window.savePreset = function() {
+            const name = document.getElementById("preset-name-input").value.trim();
+            const mode = document.getElementById("source-mode").value;
+            if (mode === "videofile") return showStreamFeedback("warn", "File video lokal tidak dapat disimpan sebagai preset permanen.");
+            if (!name) return showStreamFeedback("warn", "Isi nama preset terlebih dahulu.");
+            const url = mode === "webcam" ? document.getElementById("webcam-select").value : getActiveInputUrl();
+            if (mode !== "webcam" && !url) return showStreamFeedback("warn", "Isi URL stream sebelum menyimpan preset.");
+
+            cameraPresets.unshift({
+                name,
+                mode,
+                url,
+                useProxy: document.getElementById("mjpeg-use-proxy").checked,
+                qualityProfile: document.getElementById("stream-quality-profile").value
+            });
+            localStorage.setItem("mp_camera_presets", JSON.stringify(cameraPresets));
+            document.getElementById("preset-name-input").value = "";
+            renderPresetList();
+            showStreamFeedback("ok", `Preset "${name}" tersimpan.`);
+        };
+
+        window.loadPreset = function(idx) {
+            const p = cameraPresets[idx];
+            if (!p) return;
+            document.getElementById("source-mode").value = p.mode;
+            window.onSourceModeChange();
+            if (p.qualityProfile) document.getElementById("stream-quality-profile").value = p.qualityProfile;
+            if (p.mode === "webcam") {
+                document.getElementById("webcam-select").value = p.url;
+            } else if (p.mode === "mjpeg") {
+                document.getElementById("mjpeg-url-input").value = p.url;
+                document.getElementById("mjpeg-use-proxy").checked = p.useProxy !== false;
+            } else {
+                window.setRtspInputMode("url");
+                document.getElementById("rtsp-url-input").value = p.url;
+            }
+            window.connectSource();
+        };
+
+        window.deletePreset = function(idx) {
+            cameraPresets.splice(idx, 1);
+            localStorage.setItem("mp_camera_presets", JSON.stringify(cameraPresets));
+            renderPresetList();
+        };
+
+        function renderPresetList() {
+            const list = document.getElementById("preset-list");
+            document.getElementById("preset-count").innerText = `${cameraPresets.length} PRESET`;
+            if (cameraPresets.length === 0) {
+                list.innerHTML = `<div class="p-4 text-center font-mono text-xs text-zinc-400">Belum ada preset tersimpan.</div>`;
+                return;
+            }
+            list.innerHTML = cameraPresets.map((p, idx) => `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F9F9F8]">
+                    <div class="min-w-0 font-mono">
+                        <div class="text-xs font-semibold text-zinc-900 truncate">${escapeHtml(p.name)}</div>
+                        <div class="text-[10px] text-zinc-500 truncate">${escapeHtml(p.mode.toUpperCase())} • ${escapeHtml(maskPassword(p.url || "Default"))}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+                        <button onclick="loadPreset(${idx})" class="px-2 py-1 bg-zinc-900 text-white hover:bg-emerald-700 transition">Pakai</button>
+                        <button onclick="deletePreset(${idx})" class="px-1.5 py-1 text-zinc-500 hover:text-red-700">×</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function captureCurrentFrameJpeg(maxW = 960, quality = 0.85) {
+            const useVideo = isVideoElementMode();
+            const el = useVideo ? videoEl : imgEl;
+            const sw = useVideo ? videoEl.videoWidth : imgEl.naturalWidth;
+            const sh = useVideo ? videoEl.videoHeight : imgEl.naturalHeight;
+            if (!sw || !sh) return null;
+
+            let tw = sw;
+            let th = sh;
+            if (maxW > 0 && sw > maxW) {
+                tw = maxW;
+                th = Math.max(1, Math.round((sh * maxW) / sw));
+            }
+            if (captureCanvas.width !== tw || captureCanvas.height !== th) {
+                captureCanvas.width = tw;
+                captureCanvas.height = th;
+            }
+            captureCtx.drawImage(el, 0, 0, tw, th);
+            return captureCanvas.toDataURL("image/jpeg", quality);
+        }
+
+        function updateRegisterReadiness() {
+            const pill = document.getElementById("reg-readiness-pill");
+            const poseBadge = document.getElementById("reg-pose-badge");
+            const guideLabel = document.getElementById("register-guide-label");
+            const guideBox = document.getElementById("register-guide-box");
+
+            if (!isRunning || streamStatus !== "live") {
+                pill.innerText = "KAMERA BELUM AKTIF";
+                pill.className = "px-2 py-0.5 text-[11px] font-semibold bg-zinc-200 text-zinc-700";
+                poseBadge.classList.add("hidden");
+                return;
+            }
+
+            if (latestFaces.length !== 1) {
+                pill.innerText = `TERDETEKSI ${latestFaces.length} WAJAH (PERLU 1)`;
+                pill.className = "px-2 py-0.5 text-[11px] font-semibold bg-amber-600 text-white";
+                poseBadge.classList.add("hidden");
+                guideLabel.innerText = "POSISIKAN TEPAT 1 WAJAH DI DALAM KOTAK";
+                guideBox.classList.remove("border-red-500");
+                guideBox.classList.add("border-emerald-400/85");
+                return;
+            }
+
+            const f = latestFaces[0];
+            poseBadge.classList.remove("hidden");
+            poseBadge.innerText = `POSE: ${f.pose}`;
+
+            if (!f.is_real && document.getElementById("reg-check-liveness").checked) {
+                pill.innerText = `SPOOF / FOTO TERDETEKSI (${(f.liveness_score * 100).toFixed(0)}%)`;
+                pill.className = "px-2 py-0.5 text-[11px] font-semibold bg-red-700 text-white";
+                guideLabel.innerText = "GUNAKAN WAJAH ASLI (BUKAN FOTO / HP)";
+                guideBox.classList.remove("border-emerald-400/85");
+                guideBox.classList.add("border-red-500");
+                return;
+            }
+
+            let distHint = "JARAK PAS — SIAP CAPTURE";
+            if (f.face_ratio < 0.16) distHint = "AGAK JAUH — MAJU SEDIKIT";
+            else if (f.face_ratio > 0.72) distHint = "TERLALU DEKAT — MUNDUR SEDIKIT";
+
+            pill.innerText = `SIAP CAPTURE (${f.pose})`;
+            pill.className = "px-2 py-0.5 text-[11px] font-semibold bg-emerald-700 text-white";
+            guideLabel.innerText = distHint;
+            guideBox.classList.remove("border-red-500");
+            guideBox.classList.add("border-emerald-400/85");
+        }
+
+        function drawFacesOverlay(faces, w, h) {
+            ctx.clearRect(0, 0, w, h);
+
+            faces.forEach((f) => {
+                const [nx1, ny1, nx2, ny2] = f.bbox_norm;
+                const bx = nx1 * w;
+                const by = ny1 * h;
+                const bw = (nx2 - nx1) * w;
+                const bh = (ny2 - ny1) * h;
+
+                let boxColor = "#D9381E";
+                let tagText = "";
+
+                if (activeMenu === "register") {
+                    if (!f.is_real) {
+                        boxColor = "#EA580C";
+                        tagText = `SPOOF / FOTO · ${(f.liveness_score * 100).toFixed(0)}%`;
+                    } else {
+                        boxColor = faces.length === 1 ? "#16A34A" : "#D97706";
+                        tagText = `REAL · ${f.pose}`;
+                    }
+                } else {
+                    if (!f.is_real) {
+                        boxColor = "#EA580C";
+                        tagText = `SPOOF / FOTO · LIVENESS ${(f.liveness_score * 100).toFixed(0)}%`;
+                    } else if (f.matched) {
+                        boxColor = "#16A34A";
+                        tagText = `${f.name} [${f.id}] · ${(f.score * 100).toFixed(1)}%`;
+                    } else if (f.pose_warning) {
+                        boxColor = "#D97706";
+                        tagText = `${f.pose_warning} (${f.pose})`;
+                    } else if (lastVisionAssumption && performance.now() < lastVisionAssumption.expiresAt) {
+                        boxColor = "#2563EB";
+                        tagText = `ASUMSI: ${lastVisionAssumption.name} [${lastVisionAssumption.id}] · AI ${lastVisionAssumption.confidence}%`;
+                    } else {
+                        boxColor = "#D9381E";
+                        tagText = `UNKNOWN · ${(f.score * 100).toFixed(1)}%`;
+                    }
+                }
+
+                if (showKeypoints && f.kps_norm) {
+                    ctx.fillStyle = boxColor;
+                    f.kps_norm.forEach(([kx, ky]) => {
+                        ctx.beginPath();
+                        ctx.arc(kx * w, ky * h, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                ctx.save();
+                ctx.strokeStyle = boxColor;
+                ctx.lineWidth = 2.5;
+                if (!f.is_real) ctx.setLineDash([6, 4]);
+                ctx.strokeRect(bx, by, bw, bh);
+                ctx.restore();
+
+                ctx.font = '600 12px "IBM Plex Mono", monospace';
+                const textW = ctx.measureText(tagText).width + 12;
+                const labelY = Math.max(22, by);
+                ctx.fillStyle = boxColor;
+                ctx.fillRect(bx, labelY - 22, textW, 22);
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillText(tagText, bx + 6, labelY - 7);
+            });
+        }
+
+        function computeBboxIoU(a, b) {
+            const x1 = Math.max(a[0], b[0]);
+            const y1 = Math.max(a[1], b[1]);
+            const x2 = Math.min(a[2], b[2]);
+            const y2 = Math.min(a[3], b[3]);
+            const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+            if (inter <= 0) return 0;
+            const areaA = Math.max(1e-6, (a[2] - a[0]) * (a[3] - a[1]));
+            const areaB = Math.max(1e-6, (b[2] - b[0]) * (b[3] - b[1]));
+            return inter / (areaA + areaB - inter);
+        }
+
+        function applyTemporalSmoothing(faces) {
+            const now = performance.now();
+            const activeTracks = trackedFaces.filter(t => now - t.lastSeen <= TRACK_HOLD_MS);
+            const nextTracks = [];
+
+            const smoothed = faces.map(f => {
+                let bestTrack = null;
+                let bestIou = 0.28;
+                for (const tr of activeTracks) {
+                    const iou = computeBboxIoU(f.bbox_norm, tr.bbox_norm);
+                    if (iou > bestIou) {
+                        bestIou = iou;
+                        bestTrack = tr;
+                    }
+                }
+
+                const out = { ...f };
+                if (f.matched && f.is_real) {
+                    const smoothScore = (bestTrack && bestTrack.id === f.id)
+                        ? (bestTrack.score * 0.35 + f.score * 0.65)
+                        : f.score;
+                    out.score = smoothScore;
+                    nextTracks.push({
+                        bbox_norm: f.bbox_norm,
+                        id: f.id,
+                        name: f.name,
+                        score: smoothScore,
+                        lastSeen: now
+                    });
+                } else if (f.is_real && !f.matched && bestTrack && (now - bestTrack.lastSeen <= TRACK_HOLD_MS)) {
+                    out.matched = true;
+                    out.id = bestTrack.id;
+                    out.name = bestTrack.name;
+                    out.score = Math.max(f.score, bestTrack.score * 0.92);
+                    out.pose_warning = "";
+                    nextTracks.push({
+                        bbox_norm: f.bbox_norm,
+                        id: bestTrack.id,
+                        name: bestTrack.name,
+                        score: bestTrack.score,
+                        lastSeen: bestTrack.lastSeen
+                    });
+                }
+                return out;
+            });
+
+            trackedFaces = nextTracks;
+            return smoothed;
+        }
+
+        async function runBackendInference(w, h) {
+            if (aiBusy || !engineReady) return;
+            aiBusy = true;
+            try {
+                const jpeg = captureCurrentFrameJpeg(960, 0.85);
+                if (!jpeg) return;
+
+                const checkLive = activeMenu === "register"
+                    ? document.getElementById("reg-check-liveness").checked
+                    : antiSpoofEnabled;
+
+                const res = await fetch("/api/analyze_frame", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        image: jpeg,
+                        mode: activeMenu,
+                        threshold: similarityThreshold,
+                        det_thresh: 0.38,
+                        check_liveness: checkLive,
+                        liveness_threshold: LIVENESS_THRESHOLD
+                    })
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!isRunning || activeMenu === "streaming") return;
+
+                const rawFaces = data.faces || [];
+                latestFaces = activeMenu === "recognition" ? applyTemporalSmoothing(rawFaces) : rawFaces;
+
+                document.getElementById("face-count").innerText = `FACES: ${latestFaces.length}`;
+                document.getElementById("kpi-faces").innerText = String(latestFaces.length);
+                document.getElementById("kpi-fps").innerText = `${Math.round(data.inference_ms || 0)} ms`;
+
+                drawFacesOverlay(latestFaces, w, h);
+
+                if (activeMenu === "register") {
+                    updateRegisterReadiness();
+                    if (wizardActive) stepBiometricWizard();
+                } else if (activeMenu === "recognition") {
+                    const seenIds = new Set();
+                    let firstUnknownReal = null;
+                    for (const f of latestFaces) {
+                        if (f.matched && f.is_real) {
+                            seenIds.add(f.id);
+                            const nextStreak = (consecutiveMatchStreak.get(f.id) || 0) + 1;
+                            consecutiveMatchStreak.set(f.id, nextStreak);
+                            if (autoLogEnabled && nextStreak >= REQUIRED_STREAK) {
+                                recordAttendance(f);
+                            }
+                        } else if (!f.matched && f.is_real && !f.pose_warning && !firstUnknownReal) {
+                            firstUnknownReal = f;
+                        }
+                    }
+                    for (const key of Array.from(consecutiveMatchStreak.keys())) {
+                        if (!seenIds.has(key)) consecutiveMatchStreak.delete(key);
+                    }
+
+                    if (firstUnknownReal) {
+                        unknownStreak += 1;
+                        if (
+                            visionAiEnabled &&
+                            visionConfigured &&
+                            !visionBusy &&
+                            unknownStreak >= 3 &&
+                            (performance.now() - lastVisionCallTime >= VISION_COOLDOWN_MS)
+                        ) {
+                            triggerVisionVerification(firstUnknownReal);
+                        }
+                    } else {
+                        unknownStreak = 0;
+                    }
+                }
+            } catch (_) {
+            } finally {
+                aiBusy = false;
+            }
+        }
+
+        function processLoop() {
+            if (!isRunning) return;
+
+            const useVideo = isVideoElementMode();
+            const ready = useVideo
+                ? (videoEl.readyState >= 2 && videoEl.videoWidth > 0)
+                : (imgEl.complete && imgEl.naturalWidth > 0);
+
+            if (ready) {
+                const w = useVideo ? videoEl.videoWidth : imgEl.naturalWidth;
+                const h = useVideo ? videoEl.videoHeight : imgEl.naturalHeight;
+
+                if (streamStatus === "connecting") {
+                    clearTimeout(connectTimeoutHandle);
+                    setStreamStatus("live", currentMode === "rtsp" ? "RTSP LIVE" : (currentMode === "mjpeg" ? "MJPEG LIVE" : "LIVE"));
+                    document.getElementById("stream-source-footer").innerText = `Aktif: ${currentSourceLabel}`;
+                    showStreamFeedback("ok", `Stream terhubung (${w}×${h}).`);
+                }
+
+                if (canvasEl.width !== w || canvasEl.height !== h) {
+                    canvasEl.width = w;
+                    canvasEl.height = h;
+                }
+                document.getElementById("stream-res-lbl").innerText = `${w}×${h}`;
+
+                const now = performance.now();
+
+                if (currentMode === "videofile" && isFinite(videoEl.duration) && videoEl.duration > 0) {
+                    document.getElementById("vp-time").innerText = `${formatSec(videoEl.currentTime)} / ${formatSec(videoEl.duration)}`;
+                    document.getElementById("vp-seek").value = String((videoEl.currentTime / videoEl.duration) * 100);
+                }
+
+                if (useVideo) {
+                    if (videoEl.currentTime !== lastVideoTime) {
+                        lastVideoTime = videoEl.currentTime;
+                        localFrameCount += 1;
+                    }
+                    const elapsed = now - localFpsStart;
+                    if (elapsed >= 1000) {
+                        updateFpsUI((localFrameCount * 1000) / elapsed, w, h);
+                        localFrameCount = 0;
+                        localFpsStart = now;
+                    }
+                } else if (!usingBackendProxy) {
+                    document.getElementById("stream-fps-lbl").innerText = "LIVE";
+                    document.getElementById("fps-counter").innerText = "LIVE";
+                    document.getElementById("sb-perf").innerText = `LIVE · ${w}×${h}`;
+                }
+
+                if ((activeMenu === "register" || activeMenu === "recognition") && !aiBusy && (now - lastAiTime >= AI_INTERVAL_MS)) {
+                    lastAiTime = now;
+                    runBackendInference(w, h);
+                }
+            }
+
+            requestAnimationFrame(processLoop);
+        }
+
+        function renderWizardUI() {
+            const btnWiz = document.getElementById("btn-wizard");
+            const btnSec = document.getElementById("btn-register");
+            const btnFin = document.getElementById("btn-wizard-finish");
+            const banner = document.getElementById("wizard-guide-banner");
+            const track = document.getElementById("wizard-hold-track");
+            const bar = document.getElementById("wizard-hold-bar");
+
+            WIZARD_STEPS.forEach((step, idx) => {
+                const el = document.getElementById(`wstep-${step.key}`);
+                if (!el) return;
+                if (wizardCompleted.has(step.key)) {
+                    el.innerText = `✓ ${step.label.split(". ")[1]}`;
+                    el.className = "py-1.5 px-1 border border-emerald-700 bg-emerald-700 text-white font-semibold transition-colors duration-300";
+                } else if (wizardActive && idx === wizardStepIdx) {
+                    el.innerText = `${step.arrow} ${step.label.split(". ")[1]}`;
+                    el.className = "py-1.5 px-1 border-2 border-zinc-900 bg-zinc-900 text-white font-semibold transition-colors duration-300";
+                } else {
+                    el.innerText = step.label;
+                    el.className = "py-1.5 px-1 border border-zinc-300 bg-[#F9F9F8] text-zinc-500 transition-colors duration-300";
+                }
+            });
+
+            btnFin.classList.toggle("hidden", !hasCapturedInSession || wizardActive);
+
+            if (wizardActive && wizardStepIdx < WIZARD_STEPS.length) {
+                const cur = WIZARD_STEPS[wizardStepIdx];
+                btnWiz.innerText = "Batalkan Wizard";
+                btnWiz.className = "font-mono text-xs font-semibold uppercase tracking-wider py-2.5 bg-red-700 text-white hover:bg-red-800 transition";
+                btnSec.innerText = `Capture Paksa (${cur.key})`;
+                banner.classList.remove("hidden");
+                track.classList.remove("hidden");
+
+                if (performance.now() < wizardPauseUntil && wizardPauseText) {
+                    banner.innerText = wizardPauseText;
+                    banner.className = "absolute top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-emerald-700/95 border border-emerald-300 text-white font-mono text-xs font-semibold px-3 py-1 shadow transition-all duration-300";
+                    bar.style.width = "100%";
+                } else {
+                    banner.innerText = `${cur.arrow} ${wizardStepIdx + 1}/5 · ${cur.hint}`;
+                    banner.className = "absolute top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-900/90 border border-emerald-400 text-white font-mono text-xs font-semibold px-3 py-1 shadow transition-all duration-300";
+                    bar.style.width = `${Math.min(100, Math.round((wizardHoldFrames / WIZARD_HOLD_REQUIRED) * 100))}%`;
+                }
+            } else if (hasCapturedInSession && wizardCompleted.size >= WIZARD_STEPS.length) {
+                btnWiz.innerText = "Ulangi Wizard Biometrik";
+                btnWiz.className = "font-mono text-xs font-semibold uppercase tracking-wider py-2.5 bg-zinc-900 text-white hover:bg-emerald-700 transition";
+                btnSec.innerText = "Capture Manual 1 Pose";
+                banner.classList.remove("hidden");
+                banner.innerText = "✓ SEMUA 5 POSE SELESAI — KLIK FINISH";
+                banner.className = "absolute top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-emerald-700/95 border border-emerald-300 text-white font-mono text-xs font-semibold px-3 py-1 shadow transition-all duration-300";
+                track.classList.add("hidden");
+                bar.style.width = "0%";
+            } else {
+                btnWiz.innerText = "Mulai Registrasi Biometrik";
+                btnWiz.className = "font-mono text-xs font-semibold uppercase tracking-wider py-2.5 bg-zinc-900 text-white hover:bg-emerald-700 transition";
+                btnSec.innerText = "Capture Manual 1 Pose";
+                banner.classList.add("hidden");
+                track.classList.add("hidden");
+                bar.style.width = "0%";
+            }
+        }
+
+        window.finishRegistration = function() {
+            wizardActive = false;
+            wizardCompleted.clear();
+            wizardStepIdx = 0;
+            wizardHoldFrames = 0;
+            wizardPauseUntil = 0;
+            wizardPauseText = "";
+            hasCapturedInSession = false;
+            document.getElementById("reg-id").value = "";
+            document.getElementById("reg-name").value = "";
+            renderWizardUI();
+            showRegFeedback(true, "Registrasi selesai. Formulir telah dikosongkan dan siap untuk pendaftaran berikutnya.");
+        };
+
+        function doesFaceMatchWizardStep(face, stepKey) {
+            const yaw = Number(face.yaw || 0);
+            const pitch = Number(face.pitch || 0.54);
+            if (stepKey === "DEPAN") return Math.abs(yaw) <= 0.16 && pitch >= 0.42 && pitch <= 0.66;
+            if (stepKey === "KIRI")  return yaw >= 0.14 || face.pose === "KIRI";
+            if (stepKey === "KANAN") return yaw <= -0.14 || face.pose === "KANAN";
+            if (stepKey === "ATAS")  return pitch <= 0.45 || face.pose === "ATAS";
+            if (stepKey === "BAWAH") return pitch >= 0.63 || face.pose === "BAWAH";
+            return false;
+        }
+
+        window.toggleBiometricWizard = function() {
+            if (wizardActive) {
+                wizardActive = false;
+                wizardHoldFrames = 0;
+                wizardCapturing = false;
+                wizardPauseUntil = 0;
+                renderWizardUI();
+                showRegFeedback(true, "Wizard registrasi dijeda. Klik Finish jika sudah selesai atau mulai lagi.");
+                return;
+            }
+            const id = document.getElementById("reg-id").value.trim();
+            const name = document.getElementById("reg-name").value.trim();
+            if (!id || !name) return showRegFeedback(false, "Isi Nomor ID dan Nama Lengkap terlebih dahulu.");
+            if (!isRunning || streamStatus !== "live") return showRegFeedback(false, "Kamera / Video belum aktif. Hubungkan di menu 1. Camera Streaming.");
+
+            wizardActive = true;
+            wizardStepIdx = 0;
+            wizardCompleted.clear();
+            wizardHoldFrames = 0;
+            wizardCapturing = false;
+            wizardPauseUntil = 0;
+            wizardPauseText = "";
+            hasCapturedInSession = false;
+            renderWizardUI();
+            showRegFeedback(true, "Wizard dimulai — tahan pose wajah dengan santai hingga bar hijau penuh.");
+        };
+
+        window.onSecondaryRegisterClick = async function() {
+            if (wizardActive && wizardStepIdx < WIZARD_STEPS.length) {
+                await captureWizardPose(WIZARD_STEPS[wizardStepIdx].key);
+            } else {
+                const ok = await window.registerCurrentFace();
+                if (ok) {
+                    hasCapturedInSession = true;
+                    renderWizardUI();
+                }
+            }
+        };
+
+        async function captureWizardPose(poseKey) {
+            if (wizardCapturing) return;
+            wizardCapturing = true;
+            const ok = await window.registerCurrentFace(poseKey);
+            wizardCapturing = false;
+            wizardHoldFrames = 0;
+            if (ok) {
+                hasCapturedInSession = true;
+                wizardCompleted.add(poseKey);
+                wizardStepIdx += 1;
+                if (wizardStepIdx >= WIZARD_STEPS.length) {
+                    wizardActive = false;
+                    wizardPauseUntil = 0;
+                    renderWizardUI();
+                    showRegFeedback(true, "Semua 5 pose berhasil direkam! Klik tombol [Finish] untuk menyelesaikan dan mengosongkan formulir.");
+                } else {
+                    const nextStep = WIZARD_STEPS[wizardStepIdx];
+                    wizardPauseText = `✓ ${poseKey} TERSIMPAN · BERIKUTNYA: ${nextStep.label.split(". ")[1].toUpperCase()}`;
+                    wizardPauseUntil = performance.now() + WIZARD_STEP_PAUSE_MS;
+                    renderWizardUI();
+                    setTimeout(() => { if (wizardActive) renderWizardUI(); }, WIZARD_STEP_PAUSE_MS + 50);
+                }
+            }
+        }
+
+        function stepBiometricWizard() {
+            if (!wizardActive || wizardCapturing || wizardStepIdx >= WIZARD_STEPS.length) return;
+            if (performance.now() < wizardPauseUntil) { renderWizardUI(); return; }
+            if (latestFaces.length !== 1) {
+                wizardHoldFrames = Math.max(0, wizardHoldFrames - 1);
+                renderWizardUI();
+                return;
+            }
+            const f = latestFaces[0];
+            if (document.getElementById("reg-check-liveness").checked && !f.is_real) {
+                wizardHoldFrames = 0;
+                renderWizardUI();
+                return;
+            }
+            const cur = WIZARD_STEPS[wizardStepIdx];
+            if (doesFaceMatchWizardStep(f, cur.key)) {
+                wizardHoldFrames += 1;
+                renderWizardUI();
+                if (wizardHoldFrames >= WIZARD_HOLD_REQUIRED) captureWizardPose(cur.key);
+            } else {
+                wizardHoldFrames = Math.max(0, wizardHoldFrames - 1);
+                renderWizardUI();
+                const guideLabel = document.getElementById("register-guide-label");
+                if ((cur.key === "KIRI" && f.yaw <= -0.14) || (cur.key === "KANAN" && f.yaw >= 0.14)) {
+                    guideLabel.innerText = "TERBALIK — TOLEH KE ARAH SEBALIKNYA";
+                }
+            }
+        }
+
+        window.clearRegForm = function() { window.finishRegistration(); };
+
+        window.prepareAddPose = function(id, name) {
+            document.getElementById("reg-id").value = id;
+            document.getElementById("reg-name").value = name;
+            showRegFeedback(true, `Siap tambah pose untuk ${name} (${id}). Klik [Mulai Registrasi Biometrik] atau [Capture Manual].`);
+        };
+
+        window.registerCurrentFace = async function(poseOverride = null) {
+            const id = document.getElementById("reg-id").value.trim();
+            const name = document.getElementById("reg-name").value.trim();
+            if (!id || !name) { showRegFeedback(false, "Isi Nomor ID dan Nama Lengkap terlebih dahulu."); return false; }
+            if (!isRunning || streamStatus !== "live") { showRegFeedback(false, "Kamera / Video belum aktif."); return false; }
+
+            const jpeg = captureCurrentFrameJpeg(960, 0.90);
+            if (!jpeg) { showRegFeedback(false, "Gagal mengambil frame dari video."); return false; }
+
+            const btn = document.getElementById("btn-register");
+            const prevText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Menyimpan...";
+
+            try {
+                const res = await fetch("/api/enroll", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        id,
+                        name,
+                        image: jpeg,
+                        pose_label: poseOverride,
+                        check_liveness: document.getElementById("reg-check-liveness").checked,
+                        liveness_threshold: LIVENESS_THRESHOLD
+                    })
+                });
+                const data = await res.json();
+                showRegFeedback(Boolean(data.ok), data.message || "Selesai.");
+                if (data.ok) { await loadEnrolledFromServer(); return true; }
+                return false;
+            } catch (err) {
+                showRegFeedback(false, "Error server: " + err.message);
+                return false;
+            } finally {
+                btn.disabled = false;
+                if (!wizardActive) btn.innerText = prevText;
+                else renderWizardUI();
+            }
+        };
+
+        function showRegFeedback(ok, msg) {
+            const fb = document.getElementById("reg-feedback");
+            fb.classList.remove("hidden");
+            fb.className = `font-mono text-xs px-3 py-2 border ${ok ? "bg-emerald-50 border-emerald-700 text-emerald-800" : "bg-red-50 border-red-700 text-red-800"}`;
+            fb.innerText = msg;
+            setTimeout(() => fb.classList.add("hidden"), 5000);
+        }
+
+        window.deleteEnrolled = async function(id) {
+            await fetch(`/api/enrolled/${encodeURIComponent(id)}`, { method: "DELETE" });
+            await loadEnrolledFromServer();
+        };
+
+        window.renderEnrolledList = function() {
+            const list = document.getElementById("enrolled-list");
+            const q = (document.getElementById("enrolled-search")?.value || "").trim().toLowerCase();
+            const filtered = q
+                ? enrolledFaces.filter(f => f.name.toLowerCase().includes(q) || f.id.toLowerCase().includes(q))
+                : enrolledFaces;
+
+            document.getElementById("enrolled-count").innerText = `${enrolledFaces.length} TERDAFTAR`;
+            document.getElementById("nav-enrolled-badge").innerText = String(enrolledFaces.length);
+            document.getElementById("kpi-enrolled").innerText = String(enrolledFaces.length);
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="p-6 text-center font-mono text-xs text-zinc-400">${enrolledFaces.length === 0 ? "Belum ada wajah terdaftar." : "Tidak ada hasil pencarian."}</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(item => `
+                <div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F9F9F8]">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${item.thumbnail || ""}" class="w-10 h-10 object-cover border border-zinc-900 bg-zinc-200 shrink-0" />
+                        <div class="min-w-0 font-mono">
+                            <div class="text-xs font-semibold text-zinc-900 truncate">${escapeHtml(item.name)}</div>
+                            <div class="text-[11px] text-zinc-500">ID: ${escapeHtml(item.id)} · <span class="text-emerald-700 font-semibold">${item.samples || 1}/5 pose</span></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 font-mono text-[11px]">
+                        <button onclick="prepareAddPose('${escapeHtml(item.id)}','${escapeHtml(item.name)}')" class="px-2 py-1 border border-zinc-400 text-zinc-700 hover:border-zinc-900 hover:bg-zinc-900 hover:text-white transition">+Pose</button>
+                        <button onclick="deleteEnrolled('${escapeHtml(item.id)}')" class="text-zinc-500 hover:text-red-700 px-2 py-1 border border-transparent hover:border-red-700">Hapus</button>
+                    </div>
+                </div>
+            `).join("");
+        };
+
+        window.exportDatabaseJSON = async function() {
+            const res = await fetch("/api/enrolled/export");
+            const data = await res.json();
+            const blob = new Blob([JSON.stringify(data.enrolled || [], null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `face_database_arcface_${Date.now()}.json`;
+            a.click();
+        };
+
+        window.importDatabaseJSON = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    const arr = Array.isArray(parsed) ? parsed : (parsed.enrolled || []);
+                    const res = await fetch("/api/enrolled/import", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ enrolled: arr })
+                    });
+                    const data = await res.json();
+                    showRegFeedback(Boolean(data.ok), data.message || "Impor selesai.");
+                    if (data.ok) await loadEnrolledFromServer();
+                } catch (err) {
+                    showRegFeedback(false, "Gagal impor JSON: " + err.message);
+                }
+                event.target.value = "";
+            };
+            reader.readAsText(file);
+        };
+
+        async function recordAttendance(face) {
+            const now = Date.now();
+            const lastTime = lastCheckInMap.get(face.id) || 0;
+            if (now - lastTime < cooldownMs) return;
+
+            lastCheckInMap.set(face.id, now);
+            try {
+                const res = await fetch("/api/attendance", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        id: face.id,
+                        name: face.name,
+                        similarity: (face.score * 100).toFixed(1) + "%",
+                        liveness: face.liveness_label || "REAL",
+                        source: currentSourceLabel,
+                        status: "HADIR"
+                    })
+                });
+                const data = await res.json();
+                if (data.ok && data.entry) {
+                    attendanceLogs.unshift(data.entry);
+                    renderAttendanceTable();
+                }
+            } catch (_) {}
+        }
+
+        window.renderAttendanceTable = function() {
+            const tbody = document.getElementById("attendance-tbody");
+            const q = (document.getElementById("attendance-search")?.value || "").trim().toLowerCase();
+            const filtered = q
+                ? attendanceLogs.filter(l => l.name.toLowerCase().includes(q) || l.id.toLowerCase().includes(q))
+                : attendanceLogs;
+
+            document.getElementById("attendance-total").innerText = `${attendanceLogs.length} TERCATAT`;
+            document.getElementById("nav-att-badge").innerText = String(attendanceLogs.length);
+            document.getElementById("kpi-attendance").innerText = String(attendanceLogs.length);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-zinc-400">${attendanceLogs.length === 0 ? "Belum ada data presensi terekam." : "Tidak ada data cocok."}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(log => {
+                const badgeCls = log.status === "ASUMSI" ? "bg-blue-700 text-white" : "bg-emerald-700 text-white";
+                const scoreCls = log.status === "ASUMSI" ? "text-blue-700 font-semibold" : "text-emerald-700 font-semibold";
+                return `
+                <tr class="hover:bg-[#F9F9F8]">
+                    <td class="py-2 px-3 text-zinc-600 whitespace-nowrap">${escapeHtml(log.time)}</td>
+                    <td class="py-2 px-3">
+                        <div class="font-semibold text-zinc-900 truncate max-w-[150px]">${escapeHtml(log.name)}</div>
+                        <div class="text-[10px] text-zinc-500">${escapeHtml(log.id)}</div>
+                    </td>
+                    <td class="py-2 px-3 ${scoreCls}">${escapeHtml(log.similarity)}</td>
+                    <td class="py-2 px-3"><span class="${badgeCls} px-2 py-0.5 text-[10px]">${escapeHtml(log.status)}</span></td>
+                </tr>
+            `;
+            }).join("");
+        };
+
+        const VISION_PRESETS = {
+            gemini:     { provider: "gemini",            endpoint: "https://generativelanguage.googleapis.com/v1beta",     model: "gemini-2.5-flash" },
+            openai:     { provider: "openai_compatible", endpoint: "https://api.openai.com/v1/chat/completions",           model: "gpt-4o-mini" },
+            openrouter: { provider: "openai_compatible", endpoint: "https://openrouter.ai/api/v1/chat/completions",        model: "google/gemini-2.5-flash" },
+            groq:       { provider: "openai_compatible", endpoint: "https://api.groq.com/openai/v1/chat/completions",      model: "meta-llama/llama-4-scout-17b-16e-instruct" },
+            ollama:     { provider: "openai_compatible", endpoint: "http://localhost:11434/v1/chat/completions",           model: "qwen2.5vl:7b" },
+            custom:     { provider: "openai_compatible", endpoint: "http://localhost:1234/v1/chat/completions",            model: "custom-vision-model" }
+        };
+
+        function setVisionModelDropdown(models, selectedValue) {
+            const sel = document.getElementById("vision-model-select");
+            const manualInput = document.getElementById("vision-model-input");
+            const unique = Array.from(new Set((models || []).filter(Boolean)));
+            if (selectedValue && !unique.includes(selectedValue)) unique.unshift(selectedValue);
+
+            sel.innerHTML = unique.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")
+                + `<option value="__MANUAL__">+ Ketik nama model manual...</option>`;
+            if (selectedValue && unique.includes(selectedValue)) {
+                sel.value = selectedValue;
+                manualInput.value = selectedValue;
+                manualInput.classList.add("hidden");
+            } else if (unique.length > 0) {
+                sel.value = unique[0];
+                manualInput.value = unique[0];
+                manualInput.classList.add("hidden");
+            }
+        }
+
+        window.onVisionModelSelectChange = function() {
+            const sel = document.getElementById("vision-model-select");
+            const manualInput = document.getElementById("vision-model-input");
+            if (sel.value === "__MANUAL__") {
+                manualInput.classList.remove("hidden");
+                manualInput.focus();
+            } else {
+                manualInput.classList.add("hidden");
+                manualInput.value = sel.value;
+            }
+        };
+
+        window.applyVisionPreset = function(presetKey) {
+            const p = VISION_PRESETS[presetKey];
+            if (!p) return;
+            document.getElementById("vision-endpoint-input").value = p.endpoint;
+            setVisionModelDropdown([p.model], p.model);
+            window.detectVisionModels(false);
+        };
+
+        window.detectVisionModels = async function(explicitClick = false) {
+            const presetKey = document.getElementById("vision-preset-select").value;
+            const provider = presetKey === "gemini" ? "gemini" : "openai_compatible";
+            const endpoint = document.getElementById("vision-endpoint-input").value.trim();
+            const apiKey = document.getElementById("vision-api-key-input").value.trim();
+            const statusEl = document.getElementById("vision-detect-status");
+            const btn = document.getElementById("btn-detect-models");
+
+            if (!explicitClick && provider === "gemini" && !apiKey && !visionConfigured) return;
+            if (!endpoint && provider === "openai_compatible") return;
+
+            btn.innerText = "Mendeteksi...";
+            btn.disabled = true;
+            statusEl.classList.remove("hidden");
+            statusEl.className = "text-[10px] text-blue-700 mt-0.5";
+            statusEl.innerText = "Mengambil daftar model dari endpoint...";
+
+            try {
+                const res = await fetch("/api/vision_models", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ provider, endpoint, api_key: apiKey })
+                });
+                const data = await res.json();
+                if (!data.ok) {
+                    statusEl.className = "text-[10px] text-amber-700 mt-0.5";
+                    statusEl.innerText = data.message || "Gagal deteksi otomatis (pilih '+ Ketik manual').";
+                    return;
+                }
+                const models = data.models || [];
+                const currentVal = document.getElementById("vision-model-input").value.trim();
+                const pick = models.includes(currentVal) ? currentVal : (data.recommended || models[0]);
+                setVisionModelDropdown(models, pick);
+                statusEl.className = "text-[10px] text-emerald-700 mt-0.5";
+                statusEl.innerText = `Terdeteksi ${data.count} model · Pilih dari dropdown di atas.`;
+            } catch (err) {
+                statusEl.className = "text-[10px] text-red-700 mt-0.5";
+                statusEl.innerText = "Error deteksi: " + err.message;
+            } finally {
+                btn.innerText = "Refresh Model";
+                btn.disabled = false;
+            }
+        };
+
+        async function loadVisionConfig() {
+            try {
+                const res = await fetch("/api/vision_config");
+                const cfg = await res.json();
+                visionConfigured = Boolean(cfg.configured);
+                const badge = document.getElementById("vision-api-badge");
+                const presetSel = document.getElementById("vision-preset-select");
+                const epInput = document.getElementById("vision-endpoint-input");
+
+                if (cfg.endpoint && epInput) epInput.value = cfg.endpoint;
+                if (cfg.model) setVisionModelDropdown([cfg.model], cfg.model);
+                if (presetSel) {
+                    if (cfg.provider === "gemini") presetSel.value = "gemini";
+                    else if ((cfg.endpoint || "").includes("openrouter.ai")) presetSel.value = "openrouter";
+                    else if ((cfg.endpoint || "").includes("api.groq.com")) presetSel.value = "groq";
+                    else if ((cfg.endpoint || "").includes("11434")) presetSel.value = "ollama";
+                    else if ((cfg.endpoint || "").includes("api.openai.com")) presetSel.value = "openai";
+                    else presetSel.value = "custom";
+                }
+
+                if (visionConfigured) {
+                    const keyInfo = cfg.masked_key ? ` · ${cfg.masked_key}` : " · LOKAL";
+                    badge.innerText = `READY (${cfg.model}${keyInfo})`;
+                    badge.className = "text-[10px] px-1.5 py-0.5 border border-emerald-700 bg-emerald-50 text-emerald-800 font-semibold";
+                } else {
+                    badge.innerText = "API BELUM DISET";
+                    badge.className = "text-[10px] px-1.5 py-0.5 border border-zinc-400 bg-white text-zinc-600";
+                }
+            } catch (_) {}
+        }
+
+        window.toggleVisionConfigDrawer = function() {
+            const drawer = document.getElementById("vision-config-drawer");
+            const opened = !drawer.classList.toggle("hidden");
+            if (opened && visionConfigured) window.detectVisionModels(false);
+        };
+
+        window.saveVisionConfig = async function() {
+            const presetKey = document.getElementById("vision-preset-select").value;
+            const provider = presetKey === "gemini" ? "gemini" : "openai_compatible";
+            const endpoint = document.getElementById("vision-endpoint-input").value.trim();
+            const selVal = document.getElementById("vision-model-select").value;
+            const model = (selVal === "__MANUAL__" ? document.getElementById("vision-model-input").value : selVal).trim();
+            const apiKey = document.getElementById("vision-api-key-input").value.trim();
+
+            if (!model) {
+                document.getElementById("vision-result-box").innerHTML = `<span class="text-red-700">Nama model wajib diisi.</span>`;
+                return;
+            }
+            if (provider === "openai_compatible" && !endpoint) {
+                document.getElementById("vision-result-box").innerHTML = `<span class="text-red-700">Endpoint URL wajib diisi.</span>`;
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/vision_config", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ provider, endpoint, api_key: apiKey, model })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    document.getElementById("vision-api-key-input").value = "";
+                    await loadVisionConfig();
+                    document.getElementById("vision-config-drawer").classList.add("hidden");
+                    document.getElementById("vision-result-box").innerHTML = `<span class="text-emerald-700">Konfigurasi Vision AI tersimpan (<strong>${escapeHtml(data.model)}</strong> · ${escapeHtml(data.provider)}).</span>`;
+                }
+            } catch (err) {
+                document.getElementById("vision-result-box").innerHTML = `<span class="text-red-700">Gagal menyimpan config: ${escapeHtml(err.message)}</span>`;
+            }
+        };
+
+        window.toggleVisionAi = function() {
+            if (!visionConfigured) {
+                document.getElementById("vision-config-drawer").classList.remove("hidden");
+                document.getElementById("vision-result-box").innerHTML = `<span class="text-amber-700">Atur Endpoint / API Key terlebih dahulu.</span>`;
+                return;
+            }
+            visionAiEnabled = !visionAiEnabled;
+            const btn = document.getElementById("btn-vision-ai");
+            if (visionAiEnabled) {
+                btn.innerText = "VISION AI: ON";
+                btn.className = "px-2 py-0.5 border border-blue-700 bg-blue-700 text-white text-[11px] font-semibold transition";
+            } else {
+                btn.innerText = "VISION AI: OFF";
+                btn.className = "px-2 py-0.5 border border-blue-700 bg-white text-blue-700 hover:bg-blue-700 hover:text-white text-[11px] font-semibold transition";
+                lastVisionAssumption = null;
+            }
+        };
+
+        window.manualVisionSnap = function() {
+            if (!isRunning || streamStatus !== "live") {
+                document.getElementById("vision-result-box").innerHTML = `<span class="text-red-700">Kamera / Video belum aktif.</span>`;
+                return;
+            }
+            if (!visionConfigured) {
+                document.getElementById("vision-config-drawer").classList.remove("hidden");
+                document.getElementById("vision-result-box").innerHTML = `<span class="text-amber-700">Atur Endpoint / API Key terlebih dahulu.</span>`;
+                return;
+            }
+            const target = latestFaces.find(f => !f.matched && f.is_real) || latestFaces[0] || null;
+            triggerVisionVerification(target);
+        };
+
+        window.logVisionAssumption = async function(id, name, confidence) {
+            try {
+                const res = await fetch("/api/attendance", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        id,
+                        name,
+                        similarity: `AI ${confidence}%`,
+                        liveness: "REAL",
+                        source: currentSourceLabel,
+                        status: "ASUMSI"
+                    })
+                });
+                const data = await res.json();
+                if (data.ok && data.entry) {
+                    attendanceLogs.unshift(data.entry);
+                    renderAttendanceTable();
+                }
+            } catch (_) {}
+        };
+
+        async function triggerVisionVerification(face) {
+            if (visionBusy) return;
+            visionBusy = true;
+            lastVisionCallTime = performance.now();
+            const box = document.getElementById("vision-result-box");
+            const snapBtn = document.getElementById("btn-vision-snap");
+            snapBtn.disabled = true;
+            snapBtn.innerText = "ANALISIS...";
+            box.innerHTML = `<span class="text-blue-700">Mengirim snapshot wajah UNKNOWN ke Vision AI untuk pencocokan lanjutan...</span>`;
+
+            try {
+                const jpeg = captureCurrentFrameJpeg(1024, 0.88);
+                if (!jpeg) return;
+
+                const res = await fetch("/api/vision_verify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        image: jpeg,
+                        bbox_norm: face ? face.bbox_norm : null,
+                        arcface_score: face ? face.score : 0
+                    })
+                });
+                const data = await res.json();
+                if (!data.ok) {
+                    box.innerHTML = `<span class="text-red-700">${escapeHtml(data.message || "Gagal analisis Vision.")}</span>`;
+                    return;
+                }
+
+                let statusBadge = `<span class="bg-red-700 text-white px-2 py-0.5 text-[10px] font-semibold">TETAP UNKNOWN (${data.confidence}%)</span>`;
+                let actionHtml = "";
+
+                if (data.is_spoof) {
+                    lastVisionAssumption = null;
+                    statusBadge = `<span class="bg-orange-600 text-white px-2 py-0.5 text-[10px] font-semibold">SPOOF / FOTO TERDETEKSI</span>`;
+                } else if (data.matched) {
+                    lastVisionAssumption = {
+                        id: data.id,
+                        name: data.name,
+                        confidence: data.confidence,
+                        expiresAt: performance.now() + 5000
+                    };
+                    statusBadge = `<span class="bg-blue-700 text-white px-2 py-0.5 text-[10px] font-semibold">ASUMSI: ${escapeHtml(data.name)} [${escapeHtml(data.id)}] · ${data.confidence}%</span>`;
+                    if (document.getElementById("chk-vision-autolog").checked) {
+                        await window.logVisionAssumption(data.id, data.name, data.confidence);
+                    } else {
+                        actionHtml = `<button onclick="logVisionAssumption('${escapeHtml(data.id)}','${escapeHtml(data.name)}',${data.confidence})" class="mt-2 px-2.5 py-1 bg-blue-700 text-white text-[11px] font-semibold hover:bg-blue-800 transition">Catat sebagai ASUMSI</button>`;
+                    }
+                } else {
+                    lastVisionAssumption = null;
+                }
+
+                box.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <img src="${data.snapshot || ""}" class="w-16 h-16 object-cover border border-zinc-900 bg-zinc-100 shrink-0" />
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${statusBadge}
+                                <span class="text-[10px] text-zinc-400">${Math.round(data.latency_ms || 0)} ms · ${escapeHtml(data.model || "")}</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-700 leading-relaxed">${escapeHtml(data.reason || "-")}</p>
+                            ${actionHtml}
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                box.innerHTML = `<span class="text-red-700">Error Vision AI: ${escapeHtml(err.message)}</span>`;
+            } finally {
+                visionBusy = false;
+                snapBtn.disabled = false;
+                snapBtn.innerText = "SNAP UNKNOWN";
+            }
+        }
+
+        window.toggleKeypoints = function() {
+            showKeypoints = !showKeypoints;
+            document.getElementById("btn-mesh").innerText = showKeypoints ? "KPS: ON" : "KPS: OFF";
+        };
+
+        window.toggleAntiSpoof = function() {
+            antiSpoofEnabled = !antiSpoofEnabled;
+            const btn = document.getElementById("btn-antispoof");
+            if (antiSpoofEnabled) {
+                btn.innerText = "ANTI-SPOOF: ON";
+                btn.className = "px-2 py-0.5 border border-emerald-700 bg-emerald-700 text-white text-[11px] font-semibold";
+            } else {
+                btn.innerText = "ANTI-SPOOF: OFF";
+                btn.className = "px-2 py-0.5 border border-amber-600 bg-amber-50 text-amber-800 text-[11px] font-semibold";
+            }
+        };
+
+        window.toggleAutoLog = function() {
+            autoLogEnabled = !autoLogEnabled;
+            const btn = document.getElementById("btn-autolog");
+            if (autoLogEnabled) {
+                btn.innerText = "AUTO-LOG: ON";
+                btn.className = "px-2 py-0.5 border border-zinc-900 bg-zinc-900 text-white text-[11px] font-semibold";
+            } else {
+                btn.innerText = "AUTO-LOG: PAUSED";
+                btn.className = "px-2 py-0.5 border border-zinc-400 bg-white text-zinc-700 text-[11px] font-semibold";
+            }
+        };
+
+        window.updateThreshold = function(val) {
+            similarityThreshold = parseFloat(val);
+            document.getElementById("lbl-thresh").innerText = similarityThreshold.toFixed(2);
+        };
+
+        window.updateCooldown = function(sec) {
+            cooldownMs = parseInt(sec, 10) * 1000;
+        };
+
+        window.clearAttendance = async function() {
+            await fetch("/api/attendance", { method: "DELETE" });
+            attendanceLogs = [];
+            lastCheckInMap.clear();
+            consecutiveMatchStreak.clear();
+            renderAttendanceTable();
+        };
+
+        window.exportAttendanceCSV = function() {
+            if (attendanceLogs.length === 0) return alert("Belum ada data presensi untuk diexport.");
+            const header = "Tanggal,Waktu,ID,Nama,Similarity,Liveness,Sumber,Status\n";
+            const rows = attendanceLogs.map(r => `"${r.date || ""}","${r.time}","${r.id}","${r.name}","${r.similarity}","${r.liveness || "REAL"}","${r.source}","${r.status}"`).join("\n");
+            const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `presensi_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        };
+
+        setInterval(() => {
+            document.getElementById("live-clock").innerText = new Date().toTimeString().split(" ")[0];
+        }, 1000);
+
+        if (localStorage.getItem("mp_sidebar_collapsed") === "1") {
+            document.getElementById("sidebar").classList.add("collapsed");
+        }
+        renderPresetList();
+        onSourceModeChange();
+        switchMenu("streaming");
+        populateWebcams();
+        checkEngineStatus();
+        loadVisionConfig();
+        loadEnrolledFromServer();
+        loadAttendanceFromServer();
+    </script>
+</body>
+</html>

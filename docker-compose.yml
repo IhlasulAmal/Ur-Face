@@ -1,0 +1,10 @@
+services:
+  faceid-studio:
+    build: .
+    container_name: faceid-presensi-studio
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    # Uncomment bagian devices di bawah jika ingin memakai kamera USB langsung di server:
+    # devices:
+    #   - /dev/video0:/dev/video0
